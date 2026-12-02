@@ -1,37 +1,51 @@
-const MALE_VOICE_KEYWORDS = [
-  'david',
-  'mark',
+const NEURAL_KEYWORDS = ['natural', 'neural', 'online', 'google', 'enhanced', 'premium', 'wavenet'];
+const PREFERRED_MALE_NAMES = [
+  'ryan',
+  'christopher',
+  'guy',
+  'eric',
+  'andrew',
+  'brian',
+  'prabhat',
   'daniel',
   'alex',
-  'ryan',
-  'guy',
-  'fred',
-  'george',
-  'james',
-  'thomas',
-  'arthur',
-  'oliver',
   'liam',
-  'rishi',
-  'prabhat',
+  'oliver',
+  'arthur',
+  'thomas',
   'aaron',
+  'uk english male',
+  'us english male',
   'male',
 ];
+const LEGACY_ROBOTIC_NAMES = ['david', 'mark', 'zira', 'hazel', 'heera', 'ravi'];
 
-function pickBoyLikeMaleVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
-  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const pool = english.length > 0 ? english : voices;
+function scoreVoice(voice: SpeechSynthesisVoice): number {
+  const name = voice.name.toLowerCase();
+  const lang = voice.lang.toLowerCase();
+  let score = 0;
 
-  for (const kw of MALE_VOICE_KEYWORDS) {
-    const match = pool.find((v) => v.name.toLowerCase().includes(kw));
-    if (match) return match;
-  }
-  return pool[0];
+  if (lang.startsWith('en-in')) score += 25;
+  else if (lang.startsWith('en-gb') || lang.startsWith('en-us')) score += 20;
+  else if (lang.startsWith('en')) score += 10;
+  else score -= 40;
+
+  if (NEURAL_KEYWORDS.some((kw) => name.includes(kw))) score += 100;
+  if (PREFERRED_MALE_NAMES.some((kw) => name.includes(kw))) score += 45;
+  if (LEGACY_ROBOTIC_NAMES.some((kw) => name.includes(kw))) score -= 30;
+  if (!voice.localService) score += 15; // Cloud/Online neural voices sound much more human
+
+  return score;
+}
+
+function pickBestNaturalVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  if (voices.length === 0) return undefined;
+  return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
 }
 
 /**
- * Crash-proof native Web Speech API narrator tuned to a young boy / kid male timbre
- * (male voice selection + elevated pitch 1.36). Zero CommonJS/external runtime failures.
+ * Native Web Speech API narrator tuned to prioritize Natural/Neural voices
+ * with a clean, warm, slightly youthful cadence (no harsh pitch distortion).
  */
 export class VoiceEngine {
   private selectedVoice: SpeechSynthesisVoice | null = null;
@@ -52,7 +66,7 @@ export class VoiceEngine {
     if (!synth) return;
     const voices = synth.getVoices();
     if (voices.length > 0) {
-      this.selectedVoice = pickBoyLikeMaleVoice(voices) ?? null;
+      this.selectedVoice = pickBestNaturalVoice(voices) ?? null;
       this.ready = true;
       if (this.pendingText && !this.muted) {
         const toSpeak = this.pendingText;
@@ -76,7 +90,6 @@ export class VoiceEngine {
       } else {
         synth.onvoiceschanged = () => this.refreshVoices();
       }
-      // Mark ready even if browser delays/omits voice list so default utterance still works
       this.ready = true;
     } catch {
       // Speech synthesis optional on restricted devices
@@ -110,9 +123,9 @@ export class VoiceEngine {
         synth.cancel();
       }
       const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.volume = 0.95;
-      utterance.rate = 1.04;
-      utterance.pitch = 1.36; // Young boy / kid male voice register
+      utterance.volume = 0.9;
+      utterance.rate = 0.96;
+      utterance.pitch = 1.08;
       utterance.lang = this.selectedVoice?.lang || 'en-US';
       if (this.selectedVoice) {
         utterance.voice = this.selectedVoice;

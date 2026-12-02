@@ -796,14 +796,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     wishCard.innerHTML = `
       <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]">A wish for you</p>
       <p class="font-display text-lg sm:text-xl leading-snug text-[#fff2de] [text-wrap:balance]">“${displayWish.replace(/</g, '&lt;').replace(/>/g, '&gt;')}”</p>
-      <p class="text-xs sm:text-sm text-[#dfc4af]">Sending it up to the night sky...</p>
+      <p class="text-xs sm:text-sm text-[#dfc4af]">Tap the guide in the corner to release it into the night sky</p>
     `;
-    const releaseBtn = document.createElement('button');
-    releaseBtn.type = 'button';
-    releaseBtn.textContent = 'Release lantern';
-    releaseBtn.setAttribute('aria-label', 'Release lantern');
-    releaseBtn.className = 'gold-cta wish-release-button';
-    wishCard.appendChild(releaseBtn);
     wishStage.appendChild(wishCard);
     overlay.appendChild(wishStage);
     wishStage.classList.add('wish-stage');
@@ -1225,13 +1219,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     };
 
     // Wire button event listeners
-    const onReleaseClick = () => {
-      ctx.audio.playSfx('sparkle');
-      launchWishLantern();
-    };
-    releaseBtn.addEventListener('click', onReleaseClick);
-    cleanupListeners.push(() => releaseBtn.removeEventListener('click', onReleaseClick));
-
     const onReasonClose = () => {
       ctx.audio.playSfx('click');
       closeReasonCard();
@@ -1257,12 +1244,19 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     cleanupListeners.push(() => moonCardBackdrop.removeEventListener('click', onMoonBackdropClick));
 
     const onFinalClick = () => {
-      ctx.audio.playSfx('click');
-      if (!lanternLaunched) launchWishLantern();
-      else if (finalBtnRevealed) ctx.nextChapter();
-      else finalGuideText.textContent = inGardenPhase
-        ? 'Touch each flower and read its memory first'
-        : 'Watch the lantern rise';
+      if (!lanternLaunched) {
+        ctx.audio.playSfx('lantern');
+        finalGuideText.textContent = 'Watch the lantern rise';
+        launchWishLantern();
+      } else if (finalBtnRevealed) {
+        ctx.audio.playSfx('click');
+        ctx.nextChapter();
+      } else {
+        ctx.audio.playSfx('click');
+        finalGuideText.textContent = inGardenPhase
+          ? 'Touch each flower and read its memory first'
+          : 'Watch the lantern rise';
+      }
     };
     finalBtn.addEventListener('click', onFinalClick);
     cleanupListeners.push(() => finalBtn.removeEventListener('click', onFinalClick));
