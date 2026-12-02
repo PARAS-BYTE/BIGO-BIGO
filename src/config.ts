@@ -118,14 +118,14 @@ export const CONFIG: BirthdayConfig = {
     },
   ],
 
-  // 5. Six memories, one revealed by each flower
+  // 5. Six memories, one revealed by each flower (in warm, witty Hinglish)
   reasons: [
-    'Remember how you used to tease me during our 10th grade exams?',
-    'I still remember that final 10th grade maths exam when they took your paper while we were trying to cheat together.',
-    'I remember the time we spent at Pawan sir’s house during our 12th grade finals.',
-    'Remember when Ajay was one of your best friends?',
-    'I remember how you teased me by bringing up Neha.',
-    'Of all the reels, you have sent me only a handful, and I have sent you just one or two. My heart breaks a little at that count.',
+    'Yaad hai 10th ke exams mein tu mujhe kitna tease karti thi? Woh din aaj bhi chehre par smile le aate hain.',
+    'Woh 10th ka final maths exam — jab saath mein cheating karte hue tera paper cheen liya gaya tha, aaj bhi soch ke hasi aa jaati hai.',
+    '12th ke finals ke time Pawan sir ke ghar pe jo time spend kiya tha, woh sabse yaadgaar palon mein se ek hai.',
+    'Yaad hai jab Ajay tera sabse best friend hua karta tha? Kya hi daur tha woh bhi!',
+    'Aur haan, Neha ka naam leke mujhe chidhana — tera woh classic style aaj bhi yaad hai.',
+    'Reels ka hisaab bhi kamaal tha — maine tujhe crores reels bheji hongi, aur tune badle mein sirf 1-2 hi bheji thi!',
   ],
 
   // 6. Final Birthday Letter (warm, funny, best-friend tone)
