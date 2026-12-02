@@ -13,7 +13,7 @@ import {
 test('CONFIG includes a non-empty secretMessage for the moon easter egg', () => {
   assert.equal(typeof CONFIG.secretMessage, 'string');
   assert.ok(CONFIG.secretMessage.trim().length > 10);
-  assert.equal(CONFIG.reasons.length, 7);
+  assert.equal(CONFIG.reasons.length, 6);
 });
 
 test('resolveDisplayWish returns typed wish or warm default when empty', () => {

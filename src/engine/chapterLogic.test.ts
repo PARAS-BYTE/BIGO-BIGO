@@ -16,17 +16,17 @@ import {
 test('CONFIG contains all required editable fields with expected counts', () => {
   assert.equal(CONFIG.friendName, 'Tammana');
   assert.equal(CONFIG.myName, 'Me');
-  assert.equal(CONFIG.birthdayDate, '2000-01-01');
+  assert.match(CONFIG.birthdayDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(CONFIG.friendsSince, '2018-06-01');
   assert.equal(CONFIG.openingLines.length, 4);
-  assert.equal(CONFIG.photos.length, 8);
-  assert.equal(CONFIG.friendsMessages.length, 6);
-  assert.equal(CONFIG.reasons.length, 7);
+  assert.equal(CONFIG.photos.length, 5);
+  assert.equal(CONFIG.friendsMessages.length, 5);
+  assert.equal(CONFIG.reasons.length, 6);
   assert.ok(CONFIG.finalLetter.length > 20);
   assert.equal(typeof CONFIG.musicUrl, 'string');
 
-  CONFIG.photos.forEach((photo, idx) => {
-    assert.equal(photo.url, `https://picsum.photos/seed/friend${idx + 1}/600/800`);
+  CONFIG.photos.forEach((photo) => {
+    assert.match(photo.url, /^\/memories\/.+\.(?:png|jpe?g)$/i);
     assert.ok(photo.caption.length > 0);
     assert.ok(getPhotoFallbackStyle(photo).includes('linear-gradient'));
   });

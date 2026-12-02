@@ -74,10 +74,10 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     guidePhoto.alt = '';
     guidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
     const guideText = document.createElement('span');
-    guideText.className = 'font-display text-sm leading-snug text-[#fff2de]';
+    guideText.className = 'gate-guide-copy text-[#fff2de]';
     guideText.textContent = prefersReduced
       ? 'Tap me to begin'
-      : "I'm your mate today. Watch me for updates, and tap me when I'm ready to take you forward.";
+      : "I'm your mate today. I'll guide you through your birthday story.";
     startBtn.append(guidePhoto, guideText);
     let introReady = !!prefersReduced;
 
@@ -91,7 +91,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       const guideBounds = startBtn.getBoundingClientRect();
       const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
       const centerOffsetY = window.innerHeight / 2 - (guideBounds.top + guideBounds.height / 2);
-      gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1.12 });
+      gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1 });
       introTl = gsap.timeline();
       introTl
         .to({}, { duration: 6.2 })
@@ -99,6 +99,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
         .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.2, ease: 'power3.inOut' }, '+=0.45')
         .call(() => {
           guideText.textContent = 'Tap me to begin';
+          startBtn?.classList.add('gate-guide-ready');
           introReady = true;
           ctx.setPhase('ready');
         })
@@ -111,7 +112,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     onBeginClick = () => {
       if (!startBtn) return;
       if (!introReady) {
-        guideText.textContent = "Stay with me for a moment. I'll move to my corner, then tap me to begin.";
+        guideText.textContent = "One moment — then tap me to begin.";
         return;
       }
       startBtn.disabled = true;

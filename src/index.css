@@ -166,13 +166,41 @@
   .seated-portrait img, .seated-portrait span { position: relative; z-index: 1; }
   .cake-photo-guide { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   @media (max-width: 639px) {
-    .cake-photo-guide { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: min(168px, 44vw); }
+    .cake-photo-guide { bottom: max(16px, env(safe-area-inset-bottom, 0px)); max-width: min(180px, 48vw); }
     .universe-subtitle { max-width: 18ch; }
   }
-  .gate-guide-button { width: min(260px, calc(100vw - 32px)); }
+  .cake-photo-guide.gate-guide-button { width: min(290px, calc(100vw - 48px)); max-width: none; }
+  .gate-guide-copy { min-width: 0; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
+  .cake-photo-guide > button { width: 100%; min-width: 0; }
+  .cake-photo-guide span { min-width: 0; overflow-wrap: anywhere; }
+  .cake-photo-guide.gate-guide-ready { width: auto; max-width: calc(100vw - 32px); }
+
+  .wish-stage { padding: 24px 20px 110px; overflow-y: auto; pointer-events: auto; }
+  .wish-card { max-height: 100%; overflow-y: auto; flex-shrink: 0; }
+  .wish-release-button { display: block; width: 100%; min-height: 48px; flex-shrink: 0; margin-top: 12px; padding: 12px 20px; border-radius: 12px; font: 700 16px/1.4 Arial, sans-serif; cursor: pointer; }
+  .wish-release-button:disabled { opacity: .65; cursor: default; }
+  .wish-release-button:focus-visible { outline: 3px solid #fff2de; outline-offset: 4px; }
+  .finale-composition { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2dvh, 22px); width: 100%; }
+  .finale-photos { display: contents; }
+  .finale-portraits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 1.5vw, 14px); width: min(100%, 680px); padding: 10px; background: #3b2934; border-radius: 12px; }
+  .finale-portraits .memory-photo-frame { box-shadow: 0 5px 12px #120e1840; }
+  .finale-portraits .memory-finale-photo { width: 100%; height: clamp(58px, 12dvh, 120px); object-fit: cover; }
+  .finale-together { width: min(72%, 340px); background: #f3e8d5; padding: 7px 7px 16px; border-radius: 4px; box-shadow: 0 12px 26px #120e1860; transform: rotate(-2deg); }
+  .finale-shared-image { display: block; width: 100%; height: clamp(85px, 19dvh, 190px); object-fit: contain; background: #281c27; }
+  .finale-friends { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(100%, 680px); padding: 12px 4px; border-block: 1px solid #f0bd7850; }
+  .finale-friends > div { min-width: 0; }
+  .finale-friends img { width: clamp(30px, 8vw, 56px); height: clamp(30px, 8vw, 56px); }
+  .finale-friends span { border: 0; background: transparent; padding: 2px 0; overflow-wrap: anywhere; font-family: Arial, sans-serif; font-size: 10px; }
+  .memory-finale h1 { font-size: clamp(24px, 6vw, 44px); }
+  .memory-finale { flex-shrink: 0; padding-inline: 2px; }
+  @media (max-height: 560px) {
+    .memory-gallery { align-items: flex-start; }
+    .wish-stage { align-items: flex-start; padding-top: 12px; }
+    .cake-photo-guide { bottom: max(12px, env(safe-area-inset-bottom)); }
+  }
 
   @media (max-width: 540px) {
-    .seated-portrait::before { width: 3.5rem; height: 3.8rem; }
+    .seated-portrait::before { width: 2.3rem; height: 2.8rem; }
     .gate-heading { font-size: clamp(2.5rem, 10vw, 3.6rem); line-height: 1.08; }
   }
 

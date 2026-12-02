@@ -34,13 +34,13 @@ test('formatFinalLetterBody removes duplicate trailing signature matching myName
 });
 
 test('getClotheslineSlots lays out 8 photos in 2 rows on mobile and 1 row on desktop with center sag', () => {
-  const mobile = getClotheslineSlots(CONFIG.photos.length, true);
+  const mobile = getClotheslineSlots(8, true);
   assert.equal(mobile.length, 8);
   assert.equal(mobile[0].row, 0);
   assert.equal(mobile[4].row, 1);
   assert.ok(mobile[1].sagPx > mobile[0].sagPx);
 
-  const desktop = getClotheslineSlots(CONFIG.photos.length, false);
+  const desktop = getClotheslineSlots(8, false);
   assert.equal(desktop.length, 8);
   assert.ok(desktop.every((s) => s.row === 0));
   assert.ok(desktop[3].sagPx > desktop[0].sagPx);

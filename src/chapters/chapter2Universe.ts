@@ -51,7 +51,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     managed.resize(camera);
 
     const sunsetSky = createSunsetSky(THREE);
-    sunsetSky.material.uniforms.uProgress.value = 1;
+    sunsetSky.material.uniforms.uProgress.value = 0;
     sunsetSky.mesh.renderOrder = -1000;
     scene.add(sunsetSky.mesh);
     const skyResolution = new THREE.Vector2();
@@ -333,7 +333,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
       streakOpacity: 0.72,
       morph: 0,
       fov: 64,
-      transition: 1,
+      transition: 0,
       roll: 0,
       depth: 16,
     };
@@ -359,6 +359,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
       ctx.setPhase('settled');
     } else {
       sequenceTl
+        .to(animState, { transition: 1, duration: 5.4, ease: 'power1.inOut' }, 0)
         // Peak hyperdrive acceleration with subtle barrel roll
         .to(animState, {
           warpSpeed: 118,

@@ -30,7 +30,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     let changing = false;
 
     root = document.createElement('section');
-    root.className = 'memory-gallery relative flex h-full w-full items-center justify-center overflow-hidden px-4 py-6 sm:px-8';
+    root.className = 'memory-gallery relative flex h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8';
     root.setAttribute('aria-label', 'Photo memories');
     const stars = document.createElement('div');
     stars.className = 'memory-gallery-stars pointer-events-none absolute inset-0';
@@ -145,11 +145,11 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     finalStage.appendChild(birthdayWish);
 
     const finaleLayout = document.createElement('div');
-    finaleLayout.className = 'grid w-full grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:gap-4';
+    finaleLayout.className = 'finale-composition';
     const photoSides = document.createElement('div');
-    photoSides.className = 'grid w-full grid-cols-2 items-center gap-3';
+    photoSides.className = 'finale-photos';
     const fivePhotos = document.createElement('div');
-    fivePhotos.className = 'memory-finale-frame grid grid-cols-3 gap-1.5 rounded-xl border border-[#f0bd78]/60 bg-[#382331] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
+    fivePhotos.className = 'finale-portraits';
     photos.forEach((photo) => {
       const photoFrame = document.createElement('div');
       photoFrame.className = 'memory-photo-frame rounded-[2px] bg-[#f3e8d5] p-1 pb-2';
@@ -163,17 +163,17 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     });
     photoSides.appendChild(fivePhotos);
     const sharedFrame = document.createElement('div');
-    sharedFrame.className = 'memory-finale-frame memory-photo-frame rounded-xl border border-[#f0bd78]/60 bg-[#f3e8d5] p-2 pb-3 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
+    sharedFrame.className = 'finale-together';
     const sharedImage = document.createElement('img');
     sharedImage.src = '/memories/ours.jpeg';
     sharedImage.alt = 'Our selfie together';
-    sharedImage.className = 'max-h-[23dvh] w-full bg-[#281c27] object-contain sm:max-h-[32dvh]';
+    sharedImage.className = 'finale-shared-image';
     sharedFrame.appendChild(sharedImage);
     photoSides.appendChild(sharedFrame);
     finaleLayout.appendChild(photoSides);
 
     const peopleGrid = document.createElement('div');
-    peopleGrid.className = 'memory-finale-frame grid w-full grid-cols-3 justify-items-center gap-x-2 gap-y-3 rounded-xl border border-[#f0bd78]/60 bg-[#382331] p-3 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
+    peopleGrid.className = 'finale-friends';
     ['maya', 'yukti', 'reena', 'disha', 'sneha', 'tammana'].forEach((name) => {
       const person = document.createElement('div');
       person.className = 'flex flex-col items-center gap-1 text-center';

@@ -800,12 +800,14 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     `;
     const releaseBtn = document.createElement('button');
     releaseBtn.type = 'button';
-    releaseBtn.className =
-      'wish-lantern-button mt-1 flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border border-[#f0bd78] bg-[#402536] px-5 py-3 font-display font-semibold text-sm text-[#fff2de] shadow-[0_12px_32px_rgba(0,0,0,0.35)] cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
-    releaseBtn.innerHTML = '<svg aria-hidden="true" class="h-20 w-20 shrink-0" viewBox="0 0 48 48" fill="none"><path d="M15 10h18l3 7-3 18H15l-3-18 3-7Z" fill="#ffb866" stroke="#ffe4ad" stroke-width="2"/><path d="M15 17h18M15 35h18M24 35v8m-4 0h8M20 10V6h8v4" stroke="#6a3437" stroke-width="2" stroke-linecap="round"/><path d="M21 23c0-2 3-4 3-6 0 3 4 5 4 8a4 4 0 0 1-8 0c0-1 .4-1.5 1-2Z" fill="#fff9d8"/></svg><span class="block">Tap the lantern to release it</span>';
-    releaseBtn.setAttribute('aria-label', 'Tap the lantern to release it');
+    releaseBtn.textContent = 'Release lantern';
+    releaseBtn.setAttribute('aria-label', 'Release lantern');
+    releaseBtn.className = 'gold-cta wish-release-button';
     wishCard.appendChild(releaseBtn);
     wishStage.appendChild(wishCard);
+    overlay.appendChild(wishStage);
+    wishStage.classList.add('wish-stage');
+    wishCard.classList.add('wish-card');
 
     // 13. Floating Reason Card (shown when a flower is tapped)
     const reasonCardWrap = document.createElement('div');
@@ -874,7 +876,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     finalGuidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
     const finalGuideText = document.createElement('span');
     finalGuideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
-    finalGuideText.textContent = 'Tap the lantern above to release it';
+    finalGuideText.textContent = 'Release lantern';
     finalBtn.append(finalGuidePhoto, finalGuideText);
     finalBtnWrap.appendChild(finalBtn);
     overlay.appendChild(finalBtnWrap);
@@ -1152,6 +1154,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const launchWishLantern = () => {
       if (lanternLaunched || destroyed) return;
       lanternLaunched = true;
+      releaseBtn.disabled = true;
       finalGuideText.textContent = 'Watch the lantern rise';
       finalBtn.setAttribute('aria-label', 'Wait for the lantern to rise');
       playChime(587.33, 0.7, 0.06);
@@ -1254,10 +1257,11 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
     const onFinalClick = () => {
       ctx.audio.playSfx('click');
-      if (finalBtnRevealed) ctx.nextChapter();
+      if (!lanternLaunched) launchWishLantern();
+      else if (finalBtnRevealed) ctx.nextChapter();
       else finalGuideText.textContent = inGardenPhase
         ? 'Touch each flower and read its memory first'
-        : 'Tap the lantern above to release it';
+        : 'Watch the lantern rise';
     };
     finalBtn.addEventListener('click', onFinalClick);
     cleanupListeners.push(() => finalBtn.removeEventListener('click', onFinalClick));
