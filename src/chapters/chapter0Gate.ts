@@ -1,5 +1,5 @@
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
-import { createDaySky } from '../engine/daySky';
+import { createNightSky } from '../engine/nightSky';
 import {
   createLoopController,
   createManagedRenderer,
@@ -26,7 +26,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     const { THREE, gsap } = ctx.libs;
     const { friendName } = ctx.config;
 
-    // 1. Begin beneath the cloudy daytime sky before the evening journey.
+    // 1. Begin beneath the same warm starfield used in the universe.
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
 
@@ -37,22 +37,22 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     camera.position.set(0, 0, 14);
     managed.resize(camera);
 
-    const daySky = createDaySky(THREE);
-    skyTextures = daySky.textures;
-    scene.add(daySky.group);
+    const nightSky = createNightSky(THREE, width / height);
+    skyTextures = nightSky.textures;
+    scene.add(nightSky.group);
 
     loop = createLoopController(
       managed.renderer,
       (_delta, elapsed) => {
         if (!scene || !managed) return;
-        daySky.update(prefersReduced ? 0 : elapsed);
+        nightSky.update(prefersReduced ? 0 : elapsed, width, height);
         managed.renderer.render(scene, camera);
       },
       managed.isSoftwareGl
     );
     loop.start();
 
-    // 2. An open, typographic invitation over the clouds.
+    // 2. An open, typographic invitation over the stars.
     const wrapper = document.createElement('section');
     wrapper.className =
       'gate-stage w-full h-full flex items-center justify-center px-6 pb-20 pt-16 pointer-events-none';

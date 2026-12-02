@@ -1,6 +1,6 @@
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
 import { formatBirthdaySubtitle, getParticleBudget } from '../engine/chapterLogic';
-import { createDaySky, createSunsetSky } from '../engine/daySky';
+import { createSunsetSky } from '../engine/daySky';
 import {
   createAsteroidField,
   createDeepSpaceStars,
@@ -25,7 +25,6 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
   let scene: ThreeTypes.Scene | null = null;
   let loop: LoopController | null = null;
   let spriteTexture: ThreeTypes.CanvasTexture | null = null;
-  let skyTextures: ThreeTypes.Texture[] = [];
   let sequenceTl: ReturnType<typeof ctx.libs.gsap.timeline> | null = null;
   let continueBtn: HTMLButtonElement | null = null;
   let onContinueClick: (() => void) | null = null;
@@ -51,11 +50,8 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     camera.position.set(0, 0, 16);
     managed.resize(camera);
 
-    const daySky = createDaySky(THREE);
-    skyTextures = daySky.textures;
-    scene.add(daySky.group);
-    daySky.setBackdropVisible(false);
     const sunsetSky = createSunsetSky(THREE);
+    sunsetSky.material.uniforms.uProgress.value = 1;
     sunsetSky.mesh.renderOrder = -1000;
     scene.add(sunsetSky.mesh);
     const skyResolution = new THREE.Vector2();
@@ -336,7 +332,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
       streakOpacity: 0.72,
       morph: 0,
       fov: 64,
-      transition: 0,
+      transition: 1,
       roll: 0,
       depth: 16,
     };
@@ -362,7 +358,6 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
       ctx.setPhase('settled');
     } else {
       sequenceTl
-        .to(animState, { transition: 1, duration: 5.4, ease: 'sine.inOut' }, 0)
         // Peak hyperdrive acceleration with subtle barrel roll
         .to(animState, {
           warpSpeed: 118,
@@ -440,8 +435,6 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
       (delta, elapsed) => {
         if (!scene || !managed) return;
 
-        daySky.setTransition(animState.transition);
-        daySky.update(elapsed);
         sunsetSky.material.uniforms.uProgress.value = animState.transition;
         sunsetSky.material.uniforms.uTime.value = elapsed;
         managed.renderer.getDrawingBufferSize(skyResolution);
@@ -613,10 +606,9 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     }
     if (managed && scene) {
       managed.cleanupResize();
-      disposeThreeScene(scene, managed.renderer, spriteTexture ? [spriteTexture, ...skyTextures] : skyTextures);
+      disposeThreeScene(scene, managed.renderer, spriteTexture ? [spriteTexture] : []);
     }
     spriteTexture = null;
-    skyTextures = [];
     scene = null;
     managed = null;
     continueBtn = null;

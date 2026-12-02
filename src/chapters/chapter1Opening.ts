@@ -1,5 +1,5 @@
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
-import { createDaySky } from '../engine/daySky';
+import { createNightSky } from '../engine/nightSky';
 import {
   createLoopController,
   createManagedRenderer,
@@ -103,7 +103,7 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
       // Text remains readable if audio is unavailable.
     }
 
-    // 1. Keep the opening beneath the cloudy daytime sky.
+    // 1. Keep the opening beneath the same starfield as the invitation.
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
 
@@ -113,15 +113,15 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
     camera.position.set(0, 0, 16);
     managed.resize(camera);
 
-    const daySky = createDaySky(THREE);
-    skyTextures = daySky.textures;
-    scene.add(daySky.group);
+    const nightSky = createNightSky(THREE, width / height);
+    skyTextures = nightSky.textures;
+    scene.add(nightSky.group);
 
     loop = createLoopController(
       managed.renderer,
       (_delta, elapsed) => {
         if (!scene || !managed) return;
-        daySky.update(elapsed);
+        nightSky.update(elapsed, width, height);
 
         managed.renderer.render(scene, camera);
       },
@@ -129,10 +129,10 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
     );
     loop.start();
 
-    // 2. Floating text over the daylight sky.
+    // 2. Floating text over the night sky.
     const wrapper = document.createElement('section');
     wrapper.className =
-      'day-opening relative w-full h-full flex flex-col items-center justify-center px-5 sm:px-8 pb-20 pt-16 pointer-events-none';
+      'relative w-full h-full flex flex-col items-center justify-center px-5 sm:px-8 pb-20 pt-16 pointer-events-none';
     wrapper.setAttribute('aria-label', 'Opening Lines');
 
     // Center storytelling stage (no glass-card box)
@@ -165,7 +165,7 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
     beatFour.className = 'absolute inset-0 flex items-center justify-center opacity-0 pointer-events-none px-1';
     const chatBox = document.createElement('div');
     chatBox.className =
-      'day-chat-box w-full max-w-[420px] rounded-2xl border border-[#dfc4af]/25 bg-[#25171a]/90 p-3.5 sm:p-4 text-left flex flex-col gap-3 shadow-lg';
+      'w-full max-w-[420px] rounded-2xl border border-[#dfc4af]/25 bg-[#25171a]/90 p-3.5 sm:p-4 text-left flex flex-col gap-3 shadow-lg';
     const chatText = document.createElement('p');
     chatText.className = 'text-sm sm:text-base text-[#fff2de] leading-relaxed min-h-[48px]';
     const chatSpan = document.createElement('span');

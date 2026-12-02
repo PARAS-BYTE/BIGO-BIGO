@@ -40,6 +40,9 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     const gallery = document.createElement('div');
     gallery.className = 'memory-clothesline relative z-10 grid w-full max-w-[920px] grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-5';
     gallery.setAttribute('aria-label', 'Five photos on a string');
+    const galleryHint = document.createElement('p');
+    galleryHint.className = 'col-span-full mt-2 text-center font-display text-sm text-[#fff2de] sm:text-base';
+    galleryHint.textContent = 'Tap a photo to see its full message';
     const photoButtons: HTMLButtonElement[] = [];
 
     const lightbox = document.createElement('div');
@@ -115,6 +118,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       photoButtons.push(button);
       gallery.appendChild(button);
     });
+    gallery.appendChild(galleryHint);
 
     const oursStage = document.createElement('div');
     oursStage.className = 'relative z-10 w-full max-w-[680px]';

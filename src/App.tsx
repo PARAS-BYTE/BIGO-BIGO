@@ -35,8 +35,12 @@ export default function App() {
   const [activeChapter, setActiveChapter] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
+  const [unlocked, setUnlocked] = useState(() => window.sessionStorage.getItem('birthday-unlocked') === 'yes');
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState(false);
 
   useEffect(() => {
+    if (!unlocked) return;
     let cancelled = false;
     const audio = new AudioManager(CONFIG.musicUrl);
     audioRef.current = audio;
@@ -88,7 +92,23 @@ export default function App() {
       audio.destroy();
       audioRef.current = null;
     };
-  }, []);
+  }, [unlocked]);
+
+  const unlock = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (password !== '1199') {
+      setPasswordError(true);
+      setPassword('');
+      return;
+    }
+    // The submit gesture is required by browsers before they allow fullscreen.
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      void document.documentElement.requestFullscreen().catch(() => undefined);
+    }
+    window.sessionStorage.setItem('birthday-unlocked', 'yes');
+    setUnlocked(true);
+  };
 
   const handleDotClick = (index: number) => {
     if (index > 0 && audioRef.current && !audioRef.current.getState().started) {
@@ -96,6 +116,30 @@ export default function App() {
     }
     managerRef.current?.goTo(index);
   };
+
+  if (!unlocked) {
+    return (
+      <main className="password-stage flex min-h-[100dvh] items-center justify-center px-6 py-12">
+        <form onSubmit={unlock} className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
+          <h1 className="font-display text-4xl leading-tight text-[#fff2de] sm:text-5xl">For Tammana</h1>
+          <p className="text-base leading-relaxed text-[#e7cbb2]">A little world is waiting for you.</p>
+          <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">Enter the password</label>
+          <input
+            id="birthday-password"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={4}
+            value={password}
+            onChange={(event) => { setPassword(event.target.value); setPasswordError(false); }}
+            className="min-h-[52px] w-full rounded-xl border border-[#eabf89]/55 bg-[#241720]/85 px-4 text-center font-display text-2xl tracking-[0.3em] text-[#fff2de] outline-none focus-visible:border-[#ffe0aa] focus-visible:ring-2 focus-visible:ring-[#f0bd78]/55"
+          />
+          {passwordError && <p role="alert" className="text-sm text-[#ffe0aa]">That password did not work. Try again.</p>}
+          <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
+        </form>
+      </main>
+    );
+  }
 
   return (
     <main className="space-backdrop relative w-full h-[100dvh] overflow-hidden select-none">
