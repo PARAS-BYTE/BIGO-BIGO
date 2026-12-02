@@ -10,7 +10,8 @@ import { createChapter1Opening } from './chapters/chapter1Opening';
 import { createChapter2Universe } from './chapters/chapter2Universe';
 import { createChapter4CakeCeremony } from './chapters/chapter4CakeCeremony';
 import { createChapter5Distribution } from './chapters/chapter5Distribution';
-import { createChapter3Placeholder } from './chapters/chapter3Placeholder';
+import { createChapter6Garden } from './chapters/chapter6Garden';
+import { createChapter7Memory } from './chapters/chapter7Memory';
 
 /**
  * Ordered Chapter Registry:
@@ -22,7 +23,8 @@ const CHAPTERS: ChapterDefinition[] = [
   { id: 'enter-universe', label: 'Enter the Universe', create: createChapter2Universe },
   { id: 'cake-ceremony', label: 'Cake Ceremony', create: createChapter4CakeCeremony },
   { id: 'cake-distribution', label: 'Cake Distribution', create: createChapter5Distribution },
-  { id: 'next-chapter', label: 'Next Chapter', create: createChapter3Placeholder },
+  { id: 'garden-of-happiness', label: 'Garden of Happiness', create: createChapter6Garden },
+  { id: 'a-memory-forever', label: 'A Memory Forever', create: createChapter7Memory },
 ];
 
 export default function App() {

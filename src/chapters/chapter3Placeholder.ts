@@ -91,8 +91,8 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
     const body = document.createElement('p');
     body.className = 'text-sm sm:text-base leading-relaxed text-[#d4d8ee] max-w-[38ch]';
     body.textContent = savedWish
-      ? `Every slice has been shared and your wish is safely in orbit! Next up in the Chapter Manager: the Memory Gallery, 7 Reasons, and the final letter from ${myName}.`
-      : `Every slice has been shared around the table! Plug in the Memory Gallery, 7 Reasons, and the final letter from ${myName} directly into the Chapter Manager next.`;
+      ? `Your wish lantern is glowing in the sky and the garden is in full bloom! Next up in the Chapter Manager: the Memory Gallery and final letter from ${myName}.`
+      : `The garden is in full bloom and the moon secret is waiting! Plug in the Memory Gallery and final letter from ${myName} directly into the Chapter Manager next.`;
 
     const metaLine = document.createElement('p');
     metaLine.className = 'text-xs sm:text-sm text-[#c4b5fd]/90 pt-1';
@@ -111,7 +111,7 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
     rewatchBtn.type = 'button';
     rewatchBtn.className =
       'glass-button-secondary w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-full font-display font-medium text-sm sm:text-base text-[#f8f6f0] hover:border-[#f4c97a]/50 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#c4b5fd]';
-    rewatchBtn.textContent = 'Back to Plates';
+    rewatchBtn.textContent = 'Back to Garden';
 
     actions.append(replayBtn, rewatchBtn);
     card.append(kicker, heading, body, metaLine, actions);
@@ -126,7 +126,7 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
     );
 
     onReplay = () => ctx.goToChapter(0);
-    onRewatch = () => ctx.goToChapter(4);
+    onRewatch = () => ctx.goToChapter(5);
     replayBtn.addEventListener('click', onReplay);
     rewatchBtn.addEventListener('click', onRewatch);
 

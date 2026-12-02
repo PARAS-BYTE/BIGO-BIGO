@@ -43,6 +43,8 @@ export interface BirthdayConfig {
   reasons: string[];
   /** Final warm, funny best-friend birthday letter for the finale chapter */
   finalLetter: string;
+  /** Hidden easter-egg note unlocked by tapping the moon 5 times in Chapter 6 */
+  secretMessage: string;
   /**
    * OPTIONAL ROYALTY-FREE MUSIC URL:
    * Paste a direct `.mp3` / `.ogg` URL here (for example from Pixabay Music or
@@ -156,7 +158,11 @@ export const CONFIG: BirthdayConfig = {
   finalLetter:
     'Happy Birthday, Alex! Since 2018 you have been my favorite person to trade terrible jokes with, vent about random chaos, and celebrate the big stuff alongside. Thanks for being the kind of friend who makes every room warmer and every bad day lighter. Here is to another orbit packed with good food, loud laughs, and zero regrets. — Me',
 
-  // 7. Background Music URL (royalty-free MP3/OGG placeholder)
+  // 7. Secret Moon Easter-Egg Message (unlocked by tapping the moon 5 times in Chapter 6!)
+  secretMessage:
+    'Moon secret unlocked! You actually tapped the moon five times — officially confirming elite curiosity, zero chill, and maximum best-friend energy. Never change, Alex.',
+
+  // 8. Background Music URL (royalty-free MP3/OGG placeholder)
   //    REPLACE EXAMPLE: musicUrl: "https://cdn.pixabay.com/audio/your-track.mp3"
   musicUrl: '',
 };
