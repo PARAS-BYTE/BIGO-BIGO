@@ -318,6 +318,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     wrapper.appendChild(memoryNote);
     onAsteroidClick = () => {
       if (!memoryNote) return;
+      ctx.audio.playSfx('sparkle');
       memoryTl?.kill();
       memoryTl = gsap.timeline()
         .fromTo(memoryNote, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' })
@@ -412,6 +413,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
         // Reveal subtitle & Continue button
         .call(() => {
           ctx.setPhase('settled');
+          ctx.audio.playSfx('sparkle');
           revealContent.classList.remove('pointer-events-none');
           continueBtn?.classList.remove('pointer-events-none');
           asteroidButton?.classList.remove('pointer-events-none');
@@ -582,6 +584,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
 
     onContinueClick = () => {
       if (continueBtn) continueBtn.disabled = true;
+      ctx.audio.playSfx('click');
       ctx.nextChapter();
     };
     continueBtn.addEventListener('click', onContinueClick);

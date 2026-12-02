@@ -116,6 +116,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       }
       startBtn.disabled = true;
       ctx.audio.start();
+      ctx.audio.playSfx('click');
       gsap.to(camera.position, {
         z: 7.5,
         duration: prefersReduced ? 0 : 0.5,

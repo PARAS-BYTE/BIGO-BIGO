@@ -1222,11 +1222,17 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     };
 
     // Wire button event listeners
-    const onReleaseClick = () => launchWishLantern();
+    const onReleaseClick = () => {
+      ctx.audio.playSfx('sparkle');
+      launchWishLantern();
+    };
     releaseBtn.addEventListener('click', onReleaseClick);
     cleanupListeners.push(() => releaseBtn.removeEventListener('click', onReleaseClick));
 
-    const onReasonClose = () => closeReasonCard();
+    const onReasonClose = () => {
+      ctx.audio.playSfx('click');
+      closeReasonCard();
+    };
     reasonCloseBtn.addEventListener('click', onReasonClose);
     cleanupListeners.push(() => reasonCloseBtn.removeEventListener('click', onReasonClose));
 
@@ -1234,7 +1240,10 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     moonBtn.addEventListener('click', onMoonBtnClick);
     cleanupListeners.push(() => moonBtn.removeEventListener('click', onMoonBtnClick));
 
-    const onMoonClose = () => closeMoonCard();
+    const onMoonClose = () => {
+      ctx.audio.playSfx('click');
+      closeMoonCard();
+    };
     moonCloseBtn.addEventListener('click', onMoonClose);
     cleanupListeners.push(() => moonCloseBtn.removeEventListener('click', onMoonClose));
 
@@ -1245,6 +1254,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     cleanupListeners.push(() => moonCardBackdrop.removeEventListener('click', onMoonBackdropClick));
 
     const onFinalClick = () => {
+      ctx.audio.playSfx('click');
       if (finalBtnRevealed) ctx.nextChapter();
       else finalGuideText.textContent = inGardenPhase
         ? 'Touch each flower and read its memory first'

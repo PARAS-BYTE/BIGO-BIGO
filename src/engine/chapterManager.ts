@@ -175,6 +175,7 @@ export class ChapterManager {
     if (!prefersReduced) {
       this.stopTravelTransition?.();
       this.stopTravelTransition = startSpaceTravelTransition(1250);
+      this.audio.playSfx('warp');
     }
     gsap.to([this.canvasHost, this.overlayHost], {
       opacity: 0,

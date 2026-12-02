@@ -1,5 +1,14 @@
 import type { GsapLike } from '../lib/cdnLibs';
 
+export type SfxType =
+  | 'click'
+  | 'warp'
+  | 'lights'
+  | 'sparkle'
+  | 'pop'
+  | 'envelope'
+  | 'key';
+
 export interface AudioState {
   started: boolean;
   muted: boolean;
@@ -18,6 +27,7 @@ export class AudioManager {
   private musicUrl: string;
   private audioEl: HTMLAudioElement | null = null;
   private audioCtx: AudioContext | null = null;
+  private sfxCtx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private chimeTimer: number | null = null;
   private gsap: GsapLike | null = null;
@@ -183,6 +193,136 @@ export class AudioManager {
     this.emit();
   }
 
+  /**
+   * Plays a crisp procedural Web Audio sound effect (never throws on restricted devices).
+   */
+  playSfx(type: SfxType): void {
+    if (this.state.muted) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!this.sfxCtx) {
+        this.sfxCtx = new AudioCtx();
+      }
+      const ctx = this.sfxCtx;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      const now = ctx.currentTime;
+
+      const playTone = (
+        freqStart: number,
+        freqEnd: number,
+        duration: number,
+        gainPeak: number,
+        oscType: OscillatorType = 'sine',
+        delay = 0
+      ) => {
+        const t0 = now + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = oscType;
+        osc.frequency.setValueAtTime(freqStart, t0);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.02, duration * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.02);
+      };
+
+      const playFilteredNoise = (
+        duration: number,
+        freqStart: number,
+        freqMid: number,
+        freqEnd: number,
+        gainPeak: number
+      ) => {
+        const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(1.6, now);
+        filter.frequency.setValueAtTime(freqStart, now);
+        filter.frequency.exponentialRampToValueAtTime(freqMid, now + duration * 0.45);
+        filter.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + duration * 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration + 0.02);
+      };
+
+      switch (type) {
+        case 'click':
+          playTone(760, 1180, 0.085, 0.09, 'sine', 0);
+          playTone(1520, 1760, 0.06, 0.035, 'triangle', 0.012);
+          break;
+
+        case 'key':
+          playTone(980, 740, 0.025, 0.025, 'triangle', 0);
+          break;
+
+        case 'warp':
+          playFilteredNoise(1.05, 180, 1450, 260, 0.085);
+          playTone(220, 440, 0.55, 0.055, 'sine', 0.05);
+          playTone(523.25, 659.25, 0.75, 0.045, 'triangle', 0.22);
+          playTone(783.99, 1046.5, 0.65, 0.04, 'sine', 0.36);
+          break;
+
+        case 'lights':
+          playTone(329.63, 329.63, 0.25, 0.075, 'triangle', 0);
+          playTone(415.3, 415.3, 0.25, 0.075, 'triangle', 0.06);
+          playTone(493.88, 493.88, 0.3, 0.08, 'sine', 0.12);
+          playTone(659.25, 659.25, 0.48, 0.095, 'sine', 0.18);
+          break;
+
+        case 'sparkle':
+          playTone(1046.5, 1046.5, 0.32, 0.06, 'sine', 0);
+          playTone(1318.5, 1318.5, 0.34, 0.055, 'sine', 0.065);
+          playTone(1567.98, 1567.98, 0.38, 0.055, 'sine', 0.13);
+          playTone(1975.53, 1975.53, 0.45, 0.05, 'triangle', 0.19);
+          break;
+
+        case 'pop':
+          playTone(190, 62, 0.12, 0.14, 'sine', 0);
+          playFilteredNoise(0.14, 900, 2200, 700, 0.09);
+          playTone(587.33, 880, 0.28, 0.06, 'triangle', 0.05);
+          playTone(1174.66, 1567.98, 0.34, 0.05, 'sine', 0.11);
+          break;
+
+        case 'envelope':
+          playFilteredNoise(0.24, 500, 1300, 420, 0.06);
+          playTone(523.25, 659.25, 0.32, 0.065, 'sine', 0.06);
+          playTone(783.99, 1046.5, 0.42, 0.055, 'triangle', 0.14);
+          break;
+      }
+    } catch {
+      // Ignore SFX errors on restricted devices
+    }
+  }
+
   destroy(): void {
     if (this.chimeTimer !== null) {
       window.clearInterval(this.chimeTimer);
@@ -197,6 +337,10 @@ export class AudioManager {
       this.audioCtx.close().catch(() => {});
       this.audioCtx = null;
       this.masterGain = null;
+    }
+    if (this.sfxCtx) {
+      this.sfxCtx.close().catch(() => {});
+      this.sfxCtx = null;
     }
     this.listeners.clear();
   }
