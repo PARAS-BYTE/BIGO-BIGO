@@ -14,7 +14,7 @@ import {
 } from './chapterLogic';
 
 test('CONFIG contains all required editable fields with expected counts', () => {
-  assert.equal(CONFIG.friendName, 'Alex');
+  assert.equal(CONFIG.friendName, 'Tammana');
   assert.equal(CONFIG.myName, 'Me');
   assert.equal(CONFIG.birthdayDate, '2000-01-01');
   assert.equal(CONFIG.friendsSince, '2018-06-01');

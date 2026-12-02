@@ -68,8 +68,7 @@ export interface SliceBuildOptions {
 }
 
 /**
- * Builds a pre-built multi-layer 3D cake wedge slice (vanilla cream, lavender, peach,
- * glossy berry glaze top, pearl dollop, cherry) optionally seated on a ceramic or golden plate.
+ * Builds a serving slice that matches the warm buttercream and ganache cake.
  */
 export function createCakeSliceOnPlate(
   THREE: ThreeModule,
@@ -146,13 +145,13 @@ export function createCakeSliceOnPlate(
   const y3 = y2 + layerH;
 
   // 3 Frosting/sponge layers matching the birthday cake palette
-  group.add(makeLayer(layerH, 0xfff0db, 0.68, y0));
-  group.add(makeLayer(layerH, 0xcab6f7, 0.62, y1));
-  group.add(makeLayer(layerH, 0xffd7ba, 0.58, y2));
+  group.add(makeLayer(layerH, 0xf4d9b6, 0.68, y0));
+  group.add(makeLayer(layerH, 0xe7b68e, 0.62, y1));
+  group.add(makeLayer(layerH, 0xffe6c2, 0.58, y2));
 
   // Glossy dark berry glaze top cap
   const glazeH = isHero ? 0.055 : 0.045;
-  group.add(makeLayer(glazeH, 0x6b2f52, 0.22, y3));
+  group.add(makeLayer(glazeH, 0x65322e, 0.22, y3));
 
   // Cream piping pearl at back crust + glossy cherry on top
   const dollop = new THREE.Mesh(

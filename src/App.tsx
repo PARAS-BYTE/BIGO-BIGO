@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
 import { CONFIG } from './config';
 import { loadCdnLibraries } from './lib/cdnLibs';
-import { AudioManager, type AudioState } from './engine/audioManager';
+import { AudioManager } from './engine/audioManager';
 import { ChapterManager, type ChapterDefinition } from './engine/chapterManager';
 import { getInitialChapterFromSearch } from './engine/chapterLogic';
 import { createChapter0Gate } from './chapters/chapter0Gate';
@@ -34,11 +33,6 @@ export default function App() {
   const audioRef = useRef<AudioManager | null>(null);
 
   const [activeChapter, setActiveChapter] = useState<number>(0);
-  const [audioState, setAudioState] = useState<AudioState>({
-    started: false,
-    muted: false,
-    source: 'idle',
-  });
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
 
@@ -46,12 +40,13 @@ export default function App() {
     let cancelled = false;
     const audio = new AudioManager(CONFIG.musicUrl);
     audioRef.current = audio;
-    const unsubscribeAudio = audio.subscribe((state) => {
-      if (!cancelled) setAudioState(state);
-    });
 
     loadCdnLibraries()
-      .then((libs) => {
+      .then(async (libs) => {
+        await Promise.all([
+          document.fonts.load('100px "The Wildeast"'),
+          document.fonts.load('100px "Matcha Style"'),
+        ]).catch(() => undefined);
         if (cancelled) return;
         const canvasHost = canvasHostRef.current;
         const overlayHost = overlayHostRef.current;
@@ -88,19 +83,12 @@ export default function App() {
 
     return () => {
       cancelled = true;
-      unsubscribeAudio();
       managerRef.current?.destroy();
       managerRef.current = null;
       audio.destroy();
       audioRef.current = null;
     };
   }, []);
-
-  const handleToggleMute = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.toggleMute();
-  };
 
   const handleDotClick = (index: number) => {
     if (index > 0 && audioRef.current && !audioRef.current.getState().started) {
@@ -125,28 +113,10 @@ export default function App() {
         className="absolute inset-0 z-10"
       />
 
-      {/* Always-visible Mute / Unmute Music Button (top-right, >=44px touch target) */}
-      <button
-        type="button"
-        onClick={handleToggleMute}
-        aria-label={audioState.muted ? 'Unmute music' : 'Mute music'}
-        aria-pressed={audioState.muted}
-        className="glass-button-secondary fixed top-4 right-4 sm:top-6 sm:right-6 z-30 min-w-[44px] min-h-[44px] px-3.5 rounded-full flex items-center justify-center gap-2 text-xs font-semibold text-[#f8f6f0] hover:border-[#f4c97a]/55 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]"
-      >
-        {audioState.muted ? (
-          <VolumeX className="w-4 h-4 text-[#c4b5fd]" aria-hidden="true" />
-        ) : (
-          <Volume2 className="w-4 h-4 text-[#f4c97a]" aria-hidden="true" />
-        )}
-        <span className="hidden sm:inline whitespace-nowrap">
-          {audioState.muted ? 'Muted' : 'Sound'}
-        </span>
-      </button>
-
       {/* Subtle Loading / Error Fallback */}
       {!ready && !loadError && (
         <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-          <p className="font-display text-sm tracking-wide text-[#c4b5fd]">
+          <p className="font-display text-sm tracking-wide text-[#dfc4af]">
             Aligning the stars...
           </p>
         </div>
@@ -155,10 +125,10 @@ export default function App() {
       {loadError && (
         <div className="absolute inset-0 z-30 flex items-center justify-center px-6">
           <div className="glass-card max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-3">
-            <h1 className="font-display text-xl font-semibold text-[#f8f6f0]">
+            <h1 className="font-display text-xl font-semibold text-[#fff2de]">
               Starfield paused
             </h1>
-            <p className="text-sm text-[#d4d8ee]">{loadError}</p>
+            <p className="text-sm text-[#d6d8e0]">{loadError}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -184,13 +154,13 @@ export default function App() {
               onClick={() => handleDotClick(idx)}
               aria-label={`Chapter ${idx}: ${chapter.label}`}
               aria-current={isCurrent ? 'step' : undefined}
-              className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#f4c97a]"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#f0bd78]"
             >
               <span
                 className={`block rounded-full transition-all duration-300 ${
                   isCurrent
-                    ? 'w-6 h-2 bg-[#f4c97a] shadow-[0_0_12px_rgba(244,201,122,0.7)]'
-                    : 'w-2 h-2 bg-[#c4b5fd]/40 hover:bg-[#c4b5fd]/80'
+                    ? 'w-6 h-2 bg-[#f0bd78]'
+                    : 'w-2 h-2 bg-[#dfc4af]/35 hover:bg-[#dfc4af]/75'
                 }`}
               />
             </button>

@@ -79,12 +79,12 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
       'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[490px] rounded-3xl px-6 py-8 sm:px-9 sm:py-10 text-center flex flex-col items-center gap-4';
 
     const kicker = document.createElement('p');
-    kicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]';
+    kicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]';
     kicker.textContent = 'Next Chapter · Coming Soon';
 
     const heading = document.createElement('h1');
     heading.className =
-      'font-display text-2xl sm:text-3xl font-semibold leading-tight text-[#f8f6f0] [text-wrap:balance]';
+      'font-display text-2xl sm:text-3xl font-semibold leading-tight text-[#fff2de] [text-wrap:balance]';
     heading.textContent = `More birthday memories for ${friendName} up next`;
 
     const savedWish = getBirthdayWish();
@@ -95,7 +95,7 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
       : `The garden is in full bloom and the moon secret is waiting! Plug in the Memory Gallery and final letter from ${myName} directly into the Chapter Manager next.`;
 
     const metaLine = document.createElement('p');
-    metaLine.className = 'text-xs sm:text-sm text-[#c4b5fd]/90 pt-1';
+    metaLine.className = 'text-xs sm:text-sm text-[#eaa583]/90 pt-1';
     metaLine.textContent = `${photos.length} photos · ${friendsMessages.length} friend notes · ${reasons.length} reasons · ${yearsTogether}+ years of friendship`;
 
     const actions = document.createElement('div');
@@ -104,13 +104,13 @@ export function createChapter3Placeholder(ctx: ChapterContext): ChapterInstance 
     replayBtn = document.createElement('button');
     replayBtn.type = 'button';
     replayBtn.className =
-      'gold-cta w-full sm:w-auto min-h-[48px] px-7 py-2.5 rounded-full font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
+      'gold-cta w-full sm:w-auto min-h-[48px] px-7 py-2.5 rounded-full font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f0bd78]';
     replayBtn.textContent = 'Replay from start';
 
     rewatchBtn = document.createElement('button');
     rewatchBtn.type = 'button';
     rewatchBtn.className =
-      'glass-button-secondary w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-full font-display font-medium text-sm sm:text-base text-[#f8f6f0] hover:border-[#f4c97a]/50 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#c4b5fd]';
+      'glass-button-secondary w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-full font-display font-medium text-sm sm:text-base text-[#fff2de] hover:border-[#f0bd78]/50 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#eaa583]';
     rewatchBtn.textContent = 'Back to Garden';
 
     actions.append(replayBtn, rewatchBtn);

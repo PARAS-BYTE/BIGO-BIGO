@@ -39,12 +39,12 @@ export interface GardenFlowerPlacement {
 
 const FLOWER_PALETTES: Array<{ petal: number; glow: number }> = [
   { petal: 0xf4c97a, glow: 0xffe49e }, // soft gold
-  { petal: 0xc9b3ff, glow: 0xdfd1ff }, // lavender
+  { petal: 0xe9ac78, glow: 0xf9d7a4 }, // apricot
   { petal: 0xffb3c6, glow: 0xffd1de }, // warm rose-peach
-  { petal: 0x9be7ff, glow: 0xc7f2ff }, // starlight sky
-  { petal: 0xa8f0c6, glow: 0xd0fae0 }, // moonlit mint
+  { petal: 0xeaa583, glow: 0xf8d0aa }, // peach
+  { petal: 0xf2c96e, glow: 0xffe1a1 }, // candlelight
   { petal: 0xffc896, glow: 0xffe0c2 }, // apricot amber
-  { petal: 0xe0b3ff, glow: 0xf0d6ff }, // orchid lilac
+  { petal: 0xd98f72, glow: 0xf4c19b }, // warm coral
 ];
 
 /**

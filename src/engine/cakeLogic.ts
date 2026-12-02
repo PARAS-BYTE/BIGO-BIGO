@@ -69,7 +69,7 @@ export interface CandleSlot {
   colorHex: number;
 }
 
-const CANDLE_COLORS = [0xff8fab, 0x9be7ff, 0xffe082, 0xc9b6ff, 0xa8f0c6];
+const CANDLE_COLORS = [0xdb8b78, 0xe9ac64, 0xffe082, 0xeaa583, 0xf0bd78];
 
 /**
  * Arranges candles evenly in a circle on top of the upper cake tier.

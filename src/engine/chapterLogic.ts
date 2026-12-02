@@ -193,5 +193,5 @@ export function normalizeSampledPoints(
  * whenever an external image URL fails to load.
  */
 export function getPhotoFallbackStyle(photo: PhotoItem): string {
-  return photo.fallbackGradient || 'linear-gradient(135deg, #0d1330 0%, #3b1d7a 60%, #d49b42 100%)';
+  return photo.fallbackGradient || 'linear-gradient(135deg, #000000 0%, #141418 60%, #d49b42 100%)';
 }

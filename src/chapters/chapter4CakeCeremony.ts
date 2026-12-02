@@ -8,13 +8,18 @@ import {
   isBlowDetected,
   isSwipeCutComplete,
   setBirthdayWish,
-  validateWishInput,
 } from '../engine/cakeLogic';
 import {
   createCakeKnife,
   createCakeSliceOnPlate,
   playKnifeSliceSound,
 } from '../engine/cakeGeometry';
+import {
+  createButtercreamBump,
+  createFrostedTier,
+  createGanache,
+  createPipedBorder,
+} from '../engine/cakeSurface';
 import {
   createLoopController,
   createManagedRenderer,
@@ -35,6 +40,15 @@ interface CandleRig {
 }
 
 interface SmokePuff {
+  sprite: ThreeTypes.Sprite;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  life: number;
+}
+
+interface WishStar {
   sprite: ThreeTypes.Sprite;
   vx: number;
   vy: number;
@@ -151,9 +165,9 @@ function createContactShadowTexture(THREE: ThreeModule): ThreeTypes.CanvasTextur
   const half = size / 2;
 
   const grad = ctx.createRadialGradient(half, half, half * 0.25, half, half, half);
-  grad.addColorStop(0, 'rgba(5, 4, 16, 0.72)');
-  grad.addColorStop(0.7, 'rgba(5, 4, 16, 0.26)');
-  grad.addColorStop(1, 'rgba(5, 4, 16, 0)');
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+  grad.addColorStop(0.7, 'rgba(0, 0, 0, 0.3)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -290,7 +304,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b0a1f, 0.036);
+    scene.fog = new THREE.FogExp2(0x000000, 0.032);
 
     const width = ctx.canvasHost.clientWidth || window.innerWidth;
     const height = ctx.canvasHost.clientHeight || window.innerHeight;
@@ -306,15 +320,15 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     camera.lookAt(0, lookTargetY, 0);
     managed.resize(camera);
 
-    // 1. Cozy Warm/Cool Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0xa5b4fc, 0x3b243f, 0.85);
+    // 1. Cozy Solar-Space Warm/Cool Lighting Rig (starts dim until "Turn On Lights" is tapped)
+    const hemiLight = new THREE.HemisphereLight(0xf7dcc3, 0x1b1918, 0.5);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffe4c4, 1.05);
+    const keyLight = new THREE.DirectionalLight(0xffe4c4, 0.46);
     keyLight.position.set(4.5, 7.5, 5.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xb794f4, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xf4c97a, 0.25);
     rimLight.position.set(-5.0, 4.5, -4.0);
     scene.add(rimLight);
 
@@ -331,8 +345,8 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const collapsePos = new Float32Array(collapseCount * 3);
     const collapseOrig = new Float32Array(collapseCount * 3);
     const collapseColors = new Float32Array(collapseCount * 3);
-    const cGold = new THREE.Color('#f4c97a');
-    const cLav = new THREE.Color('#c4b5fd');
+    const cGold = new THREE.Color('#f0bd78');
+    const cLav = new THREE.Color('#eaa583');
 
     for (let i = 0; i < collapseCount; i++) {
       const i3 = i * 3;
@@ -377,9 +391,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     // 4A. Round Party Table + Pedestal + Gold Rim
     const tableGroup = new THREE.Group();
     const tableTopMat = new THREE.MeshStandardMaterial({
-      color: 0x261a38,
-      roughness: 0.62,
-      metalness: 0.08,
+      color: 0x121216,
+      roughness: 0.58,
+      metalness: 0.14,
     });
     const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.35, 0.22, 44), tableTopMat);
     tableTop.position.y = -0.11;
@@ -396,9 +410,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     tableGroup.add(tableTrim);
 
     const pedestalMat = new THREE.MeshStandardMaterial({
-      color: 0x191229,
+      color: 0x0a0a0e,
       roughness: 0.72,
-      metalness: 0.12,
+      metalness: 0.14,
     });
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.78, 2.6, 20), pedestalMat);
     pedestal.position.y = -1.5;
@@ -438,98 +452,34 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     cakeAssembly.add(plateRim);
 
     const cakeBaseY = 0.13;
+    const buttercreamBump = createButtercreamBump(THREE);
+    extraTextures.push(buttercreamBump);
 
-    // Layer 1 (Bottom tier — warm vanilla cream)
     const tier1H = 0.78;
     const tier1R = 1.54;
-    const tier1Mat = new THREE.MeshStandardMaterial({
-      color: 0xfff0db,
-      roughness: 0.68,
-      metalness: 0.02,
-    });
-    const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(tier1R, tier1R + 0.03, tier1H, 40), tier1Mat);
-    tier1.position.y = cakeBaseY + tier1H / 2;
+    const tier1 = createFrostedTier(THREE, tier1R, tier1H, 0xf4d9b6, buttercreamBump);
+    tier1.position.y = cakeBaseY;
     cakeAssembly.add(tier1);
 
-    // Layer 2 (Middle tier — soft pastel lavender)
     const tier2H = 0.68;
     const tier2R = 1.18;
     const tier2BaseY = cakeBaseY + tier1H;
-    const tier2Mat = new THREE.MeshStandardMaterial({
-      color: 0xcab6f7,
-      roughness: 0.62,
-      metalness: 0.03,
-    });
-    const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(tier2R, tier2R + 0.02, tier2H, 36), tier2Mat);
-    tier2.position.y = tier2BaseY + tier2H / 2;
+    const tier2 = createFrostedTier(THREE, tier2R, tier2H, 0xe7b68e, buttercreamBump);
+    tier2.position.y = tier2BaseY;
     cakeAssembly.add(tier2);
 
-    // Layer 3 (Top tier — cozy buttercream peach)
     const tier3H = 0.58;
     const tier3R = 0.84;
     const tier3BaseY = tier2BaseY + tier2H;
     const tier3TopY = tier3BaseY + tier3H;
-    const tier3Mat = new THREE.MeshStandardMaterial({
-      color: 0xffd7ba,
-      roughness: 0.58,
-      metalness: 0.02,
-    });
-    const tier3 = new THREE.Mesh(new THREE.CylinderGeometry(tier3R, tier3R + 0.015, tier3H, 34), tier3Mat);
-    tier3.position.y = tier3BaseY + tier3H / 2;
+    const tier3 = createFrostedTier(THREE, tier3R, tier3H, 0xffe6c2, buttercreamBump);
+    tier3.position.y = tier3BaseY;
     cakeAssembly.add(tier3);
 
-    // Drippy Glossy Frosting Top (rich berry-chocolate glaze cap + varied drips around top edge)
-    const glazeMat = new THREE.MeshStandardMaterial({
-      color: 0x6b2f52,
-      roughness: 0.22,
-      metalness: 0.08,
-    });
-    const glazeCap = new THREE.Mesh(new THREE.CylinderGeometry(tier3R + 0.03, tier3R + 0.035, 0.085, 36), glazeMat);
-    glazeCap.position.y = tier3TopY + 0.02;
-    cakeAssembly.add(glazeCap);
-
-    const dripCount = 15;
-    const dripDropGeo = new THREE.SphereGeometry(0.056, 10, 10);
-    for (let i = 0; i < dripCount; i++) {
-      const angle = (i / dripCount) * Math.PI * 2 + (i % 2) * 0.08;
-      const dripLen = 0.14 + ((i * 37) % 10) * 0.025;
-      const dx = Math.cos(angle) * (tier3R + 0.015);
-      const dz = Math.sin(angle) * (tier3R + 0.015);
-
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, dripLen, 8), glazeMat);
-      stem.position.set(dx, tier3TopY - dripLen / 2 + 0.02, dz);
-      cakeAssembly.add(stem);
-
-      const tip = new THREE.Mesh(dripDropGeo, glazeMat);
-      tip.position.set(dx, tier3TopY - dripLen + 0.01, dz);
-      cakeAssembly.add(tip);
-    }
-
-    // Decorative Rings of Small Frosting Spheres along each tier base seam
-    const pearlGeo = new THREE.SphereGeometry(0.068, 10, 10);
-    const goldPearlMat = new THREE.MeshStandardMaterial({
-      color: 0xf4c97a,
-      roughness: 0.32,
-      metalness: 0.35,
-    });
-    const creamPearlMat = new THREE.MeshStandardMaterial({
-      color: 0xfff8eb,
-      roughness: 0.45,
-      metalness: 0.05,
-    });
-
-    const addPearlRing = (count: number, radius: number, y: number, mat: ThreeTypes.Material) => {
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2;
-        const sphere = new THREE.Mesh(pearlGeo, mat);
-        sphere.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius);
-        cakeAssembly.add(sphere);
-      }
-    };
-
-    addPearlRing(24, tier1R + 0.05, cakeBaseY + 0.055, goldPearlMat);
-    addPearlRing(18, tier2R + 0.045, tier2BaseY + 0.055, creamPearlMat);
-    addPearlRing(14, tier3R + 0.045, tier3BaseY + 0.052, goldPearlMat);
+    cakeAssembly.add(createGanache(THREE, tier3R, tier3TopY));
+    cakeAssembly.add(createPipedBorder(THREE, 40, tier1R + 0.02, cakeBaseY + 0.025, 0xffe8cb));
+    cakeAssembly.add(createPipedBorder(THREE, 32, tier2R + 0.01, tier2BaseY + 0.025, 0xffdfbb));
+    cakeAssembly.add(createPipedBorder(THREE, 24, tier3R + 0.01, tier3BaseY + 0.025, 0xffe8cb));
 
     // Glossy Cherries (5 cherries perched cleanly around the top glaze rim)
     const cherryGeo = new THREE.SphereGeometry(0.105, 14, 14);
@@ -643,7 +593,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     for (let i = 0; i < 11; i++) {
       const t = i / 10;
       const dot = new THREE.Mesh(guideDotGeo, guideDotMat);
-      dot.position.set(-1.2 + t * 2.4, tier3TopY + 0.16, 0.25 + Math.sin(t * Math.PI) * 0.22);
+      dot.position.set(0.35, tier3TopY + 1.65 - t * 1.75, 0.55);
       guideDotsGroup.add(dot);
     }
     cozyRoot.add(guideDotsGroup);
@@ -677,9 +627,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     // 4C. Warm Party String Lights Draped Across Background
     const stringLightsGroup = new THREE.Group();
-    const cordMat = new THREE.MeshBasicMaterial({ color: 0x26213d });
+    const cordMat = new THREE.MeshBasicMaterial({ color: 0x16161c });
     const bulbGeo = new THREE.SphereGeometry(0.088, 10, 10);
-    const bulbPalette = [0xffd88a, 0xffb88c, 0xffe8a3, 0xd9c2ff];
+    const bulbPalette = [0xffd88a, 0xffb88c, 0xffe8a3, 0xf7d7af];
     const bulbHalos: ThreeTypes.Sprite[] = [];
 
     const addStringArc = (z: number, yStart: number, sag: number, bulbCount: number) => {
@@ -728,9 +678,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const bokehPositions = new Float32Array(bokehCount * 3);
     const bokehColors = new Float32Array(bokehCount * 3);
     const bokehPalette = [
-      new THREE.Color('#f4c97a'),
+      new THREE.Color('#f0bd78'),
       new THREE.Color('#ffba92'),
-      new THREE.Color('#b69cff'),
+      new THREE.Color('#f9dfb1'),
       new THREE.Color('#ffe5b4'),
     ];
 
@@ -763,9 +713,10 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     // 4E. Dynamic Smoke & Confetti Containers
     const smokePuffs: SmokePuff[] = [];
+    const wishStars: WishStar[] = [];
     const confettiPieces: ConfettiPiece[] = [];
     const confettiGeo = new THREE.PlaneGeometry(0.14, 0.085);
-    const confettiColors = [0xf4c97a, 0xff8fab, 0xc4b5fd, 0x7ae582, 0x9be7ff, 0xffb703];
+    const confettiColors = [0xf4c97a, 0xdc8f79, 0xeaa583, 0xf2c96e, 0xe8a276, 0xffb703];
 
     const spawnSmokeAt = (origin: ThreeTypes.Vector3) => {
       for (let i = 0; i < 6; i++) {
@@ -792,6 +743,32 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           vz: (Math.random() - 0.5) * 0.2,
           age: 0,
           life: 1.45 + Math.random() * 0.65,
+        });
+      }
+    };
+
+    const releaseWishStars = (origin: ThreeTypes.Vector3) => {
+      for (let i = 0; i < 8; i++) {
+        const material = new THREE.SpriteMaterial({
+          map: starTex,
+          color: i % 3 === 0 ? 0xffe8bb : 0xf0bd78,
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const sprite = new THREE.Sprite(material);
+        sprite.position.set(origin.x, origin.y + 0.12, origin.z);
+        const size = 0.12 + Math.random() * 0.11;
+        sprite.scale.set(size, size, 1);
+        cakeAssembly.add(sprite);
+        wishStars.push({
+          sprite,
+          vx: (Math.random() - 0.5) * 1.1,
+          vy: 1.25 + Math.random() * 1.15,
+          vz: (Math.random() - 0.5) * 0.9,
+          age: 0,
+          life: 2.2 + Math.random() * 0.9,
         });
       }
     };
@@ -829,12 +806,13 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     };
 
     // 5. Galaxy Collapse -> Cozy Scene Entrance Animation
+    cozyRoot.scale.setScalar(0.01);
     const collapseState = { t: 0 };
-    const introTl = gsap.timeline();
+    const introTl = gsap.timeline({ paused: true });
     introTl
       .to(collapseState, {
         t: 1,
-        duration: 1.0,
+        duration: 1.2,
         ease: 'power3.in',
         onComplete: () => {
           collapseStars.visible = false;
@@ -846,16 +824,16 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           x: 1,
           y: 1,
           z: 1,
-          duration: 0.95,
-          ease: 'power3.out',
+          duration: 1.1,
+          ease: 'power2.out',
         },
-        0.15
+        0.2
       )
       .to(
         cozyRoot.position,
         {
           y: 0,
-          duration: 0.95,
+          duration: 1.1,
           ease: 'power3.out',
         },
         0.15
@@ -873,116 +851,112 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     srTitle.textContent = `Birthday Cake Ceremony for ${friendName}`;
     wrapper.appendChild(srTitle);
 
-    // --- Step A Card: Make a wish ---
-    const wishCard = document.createElement('form');
-    wishCard.className =
-      'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-5 py-5 sm:px-7 sm:py-6 flex flex-col gap-3';
-    wishCard.setAttribute('novalidate', '');
+    // --- sapthesh/Birthday: Top Glowing Bulbs + Floating Balloons (b1..b7) + Balloon Border ---
+    const bulbColors = ['yellow', 'red', 'blue', 'green', 'pink', 'orange'];
+    const bulbsRow = document.createElement('div');
+    bulbsRow.className =
+      'fixed top-2 left-1/2 -translate-x-1/2 z-10 w-full max-w-[520px] px-4 flex items-start justify-between pointer-events-none';
+    const bulbImgs: HTMLImageElement[] = [];
+    bulbColors.forEach((col) => {
+      const img = document.createElement('img');
+      img.src = '/birthday-assets/bulb.png';
+      img.alt = '';
+      img.dataset.litSrc = `/birthday-assets/bulb_${col}.png`;
+      img.className = 'w-7 h-7 sm:w-9 sm:h-9 object-contain opacity-45 transition-all duration-500';
+      bulbsRow.appendChild(img);
+      bulbImgs.push(img);
+    });
+    wrapper.appendChild(bulbsRow);
 
-    const wishKicker = document.createElement('p');
-    wishKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a] text-center';
-    wishKicker.textContent = 'Chapter 4 · Make a Wish';
+    const balloonLayer = document.createElement('div');
+    balloonLayer.className = 'fixed inset-0 z-10 pointer-events-none overflow-hidden';
+    balloonLayer.setAttribute('aria-hidden', 'true');
+    const balloonFiles = ['b1.png', 'b2.png', 'b3.png', 'b4.png', 'b5.png', 'b6.png', 'b7.png'];
+    // Place balloons along left and right edges so they never overlap each other or the center 3D cake
+    const balloonSlots = [
+      { side: 'left', offset: '2%', targetY: 0.72 },
+      { side: 'left', offset: '8%', targetY: 0.46 },
+      { side: 'left', offset: '4%', targetY: 0.22 },
+      { side: 'right', offset: '2%', targetY: 0.74 },
+      { side: 'right', offset: '8%', targetY: 0.48 },
+      { side: 'right', offset: '4%', targetY: 0.24 },
+      { side: 'left', offset: '13%', targetY: 0.62 },
+    ];
+    const balloonEls: Array<{ el: HTMLDivElement; targetY: number }> = [];
+    balloonFiles.forEach((file, i) => {
+      const slot = balloonSlots[i];
+      const bWrap = document.createElement('div');
+      bWrap.className = 'absolute -bottom-32 w-12 h-16 sm:w-16 sm:h-22 opacity-0';
+      if (slot.side === 'left') {
+        bWrap.style.left = slot.offset;
+      } else {
+        bWrap.style.right = slot.offset;
+      }
+      const bImg = document.createElement('img');
+      bImg.src = `/birthday-assets/${file}`;
+      bImg.alt = '';
+      bImg.className = 'w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]';
+      bWrap.appendChild(bImg);
+      balloonLayer.appendChild(bWrap);
+      balloonEls.push({ el: bWrap, targetY: slot.targetY });
+    });
+    wrapper.appendChild(balloonLayer);
 
-    const wishLabel = document.createElement('label');
-    wishLabel.htmlFor = 'birthday-wish-input';
-    wishLabel.className = 'sr-only';
-    wishLabel.textContent = 'Make a wish';
+    // --- Real Floating Light Toggle Button (no bulky paragraph box) ---
+    const lightsToggleBtn = document.createElement('button');
+    lightsToggleBtn.type = 'button';
+    lightsToggleBtn.className =
+      'gold-cta pointer-events-auto min-h-[50px] px-8 py-3 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f0bd78]';
+    lightsToggleBtn.textContent = 'Turn on lights';
 
-    const inputRow = document.createElement('div');
-    inputRow.className = 'flex items-center gap-2.5';
+    const photoGuide = document.createElement('button');
+    photoGuide.type = 'button';
+    photoGuide.className =
+      'cake-photo-guide fixed right-3 sm:right-8 z-30 pointer-events-auto flex max-w-[172px] items-center gap-2 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/90 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78] disabled:cursor-wait';
+    const guidePortrait = document.createElement('img');
+    guidePortrait.src = '/people/tammana.PNG';
+    guidePortrait.alt = 'Tammana';
+    guidePortrait.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
+    const guideText = document.createElement('span');
+    guideText.className = 'font-display text-[11px] sm:text-xs leading-snug text-[#fff2de]';
+    guideText.textContent = 'Tap me to begin';
+    photoGuide.setAttribute('aria-label', 'Tap Tammana to begin');
+    photoGuide.append(guidePortrait, guideText);
+    wrapper.appendChild(photoGuide);
+    activeTimelines.push(gsap.to(photoGuide, { y: -6, duration: 2.2, ease: 'sine.inOut', repeat: -1, yoyo: true }));
 
-    const wishInput = document.createElement('input');
-    wishInput.id = 'birthday-wish-input';
-    wishInput.type = 'text';
-    wishInput.placeholder = 'Make a wish...';
-    wishInput.autocomplete = 'off';
-    wishInput.maxLength = 140;
-    wishInput.className =
-      'flex-1 min-w-0 min-h-[46px] px-4 rounded-2xl bg-[#0a0f26]/85 border border-[#c4b5fd]/30 text-sm sm:text-base text-[#f8f6f0] placeholder:text-[#9fa7c9] focus:outline-none focus:border-[#f4c97a] transition-colors';
-
-    const wishBtn = document.createElement('button');
-    wishBtn.type = 'submit';
-    wishBtn.className =
-      'gold-cta min-h-[46px] px-5 rounded-2xl font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
-    wishBtn.textContent = 'Wish it';
-
-    const wishError = document.createElement('p');
-    wishError.className = 'text-xs text-[#ffb4a2] text-center min-h-[16px] hidden';
-    wishError.setAttribute('role', 'alert');
-
-    inputRow.append(wishInput, wishBtn);
-    wishCard.append(wishKicker, wishLabel, inputRow, wishError);
-    wrapper.appendChild(wishCard);
-
-    // --- Step B Card: Blow out the candles ---
-    const blowCard = document.createElement('div');
-    blowCard.className =
-      'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-5 py-5 sm:px-7 sm:py-6 text-center flex-col items-center gap-3 hidden opacity-0 translate-y-4';
-
-    const blowKicker = document.createElement('p');
-    blowKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]';
-    blowKicker.textContent = 'Wish Locked · Time for Candles';
-
-    const blowHint = document.createElement('p');
-    blowHint.className = 'text-sm sm:text-base text-[#d4d8ee] leading-snug';
-    blowHint.textContent = 'Take a deep breath and blow out all 5 candles.';
-
+    // --- Floating "Tap to blow" Button (no bulky paragraph box) ---
     const blowBtn = document.createElement('button');
     blowBtn.type = 'button';
     blowBtn.className =
-      'gold-cta w-full sm:w-auto min-h-[52px] px-9 py-3 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
+      'gold-cta pointer-events-auto min-h-[52px] px-9 py-3 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer hidden opacity-0 translate-y-4 transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f0bd78]';
     blowBtn.textContent = 'Tap to blow';
 
-    blowCard.append(blowKicker, blowHint, blowBtn);
-    wrapper.appendChild(blowCard);
-
-    // --- Step C Card: Cut the cake ---
-    const cutCard = document.createElement('div');
-    cutCard.className =
-      'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-5 py-5 sm:px-7 sm:py-6 text-center flex-col items-center gap-3 hidden opacity-0 translate-y-4';
-
-    const cutHeading = document.createElement('p');
-    cutHeading.className = 'font-display text-lg sm:text-xl font-semibold text-[#f8f6f0]';
-    cutHeading.textContent = `Happy Birthday, ${friendName}!`;
-
-    const cutSub = document.createElement('p');
-    cutSub.className = 'text-xs sm:text-sm text-[#c4b5fd]';
-    cutSub.textContent = 'All 5 candles are out — your wish is officially in orbit.';
-
-    const cutBtn = document.createElement('button');
-    cutBtn.type = 'button';
-    cutBtn.className =
-      'gold-cta mt-1 min-h-[48px] px-8 py-2.5 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
-    cutBtn.textContent = 'Cut the cake';
-
-    cutCard.append(cutHeading, cutSub, cutBtn);
-    wrapper.appendChild(cutCard);
-
-    // --- Part A Interactive Dotted Swipe Overlay (shown across the cake during cutting) ---
+    // --- Vertical Cake Cut Interactive Dotted Swipe Overlay ---
     const swipeZone = document.createElement('div');
     swipeZone.className =
-      'fixed left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-auto w-[280px] sm:w-[360px] h-[92px] hidden opacity-0 items-center justify-center touch-none select-none';
+      'fixed left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-auto w-[68px] h-[200px] sm:h-[230px] hidden opacity-0 items-center justify-center touch-none select-none';
     swipeZone.setAttribute('data-testid', 'cake-swipe-zone');
 
     const swipeTrack = document.createElement('div');
     swipeTrack.className =
-      'relative w-full h-[54px] flex items-center cursor-grab active:cursor-grabbing';
+      'relative h-full w-[54px] flex justify-center cursor-grab active:cursor-grabbing';
 
     const dottedLine = document.createElement('div');
     dottedLine.className =
-      'w-full border-t-[3px] border-dashed border-[#f4c97a]/90 drop-shadow-[0_0_8px_rgba(244,201,122,0.7)]';
+      'h-full border-l-[3px] border-dashed border-[#f0bd78]/90 drop-shadow-[0_0_8px_rgba(244,201,122,0.7)]';
 
     const swipeFill = document.createElement('div');
     swipeFill.className =
-      'absolute left-0 top-1/2 -translate-y-1/2 h-[3px] bg-[#fff4d2] rounded-full pointer-events-none';
-    swipeFill.style.width = '0%';
+      'absolute top-0 left-1/2 -translate-x-1/2 w-[3px] bg-[#fff4d2] rounded-full pointer-events-none';
+    swipeFill.style.height = '0%';
 
     const swipeHandle = document.createElement('button');
     swipeHandle.type = 'button';
-    swipeHandle.setAttribute('aria-label', 'Swipe across cake to slice');
+    swipeHandle.setAttribute('aria-label', 'Swipe down across cake to slice');
     swipeHandle.className =
-      'gold-cta absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 min-w-[46px] min-h-[46px] rounded-full flex items-center justify-center font-display text-lg font-bold shadow-lg cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
-    swipeHandle.textContent = '→';
+      'gold-cta absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 min-w-[46px] min-h-[46px] rounded-full flex items-center justify-center font-display text-lg font-bold shadow-lg cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    swipeHandle.textContent = '↓';
 
     swipeTrack.append(dottedLine, swipeFill, swipeHandle);
     swipeZone.appendChild(swipeTrack);
@@ -992,56 +966,114 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const popperBanner = document.createElement('p');
     popperBanner.className =
       'fixed left-1/2 top-[18%] -translate-x-1/2 z-20 pointer-events-none font-display text-2xl sm:text-3xl font-bold text-[#ffe6a3] drop-shadow-[0_4px_18px_rgba(244,201,122,0.55)] opacity-0 scale-75 whitespace-nowrap';
-    popperBanner.textContent = '🎉 Happy Birthday! 🎉';
+    popperBanner.textContent = 'Make a wish';
     wrapper.appendChild(popperBanner);
 
-    // --- Part A Bottom Hint Card while swiping ---
-    const swipePromptCard = document.createElement('div');
-    swipePromptCard.className =
-      'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-5 py-4 sm:px-7 sm:py-5 text-center flex-col items-center gap-2 hidden opacity-0 translate-y-4';
-
-    const swipePromptKicker = document.createElement('p');
-    swipePromptKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]';
-    swipePromptKicker.textContent = 'Part A · Cut the Cake';
-
+    // --- Short Floating Hint while swiping vertically ---
     const swipePromptText = document.createElement('p');
-    swipePromptText.className = 'text-sm sm:text-base text-[#d4d8ee]';
-    swipePromptText.textContent = 'Swipe or drag across the dotted line to slice the cake.';
+    swipePromptText.className =
+      'pointer-events-none font-display text-sm sm:text-base text-[#fff2de] [text-shadow:0_2px_12px_rgba(0,0,0,0.9)] hidden opacity-0 translate-y-2';
+    swipePromptText.textContent = 'Swipe down to cut the cake';
 
-    swipePromptCard.append(swipePromptKicker, swipePromptText);
-    wrapper.appendChild(swipePromptCard);
-
-    // --- Part A Completed Card: "Everyone wants a slice!" + Continue ---
-    const slicedCard = document.createElement('div');
-    slicedCard.className =
-      'glass-card pointer-events-auto w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-5 py-5 sm:px-7 sm:py-6 text-center flex-col items-center gap-3 hidden opacity-0 translate-y-4';
-
-    const slicedHeading = document.createElement('p');
-    slicedHeading.className = 'font-display text-xl sm:text-2xl font-semibold text-[#f8f6f0]';
-    slicedHeading.textContent = 'Everyone wants a slice!';
-
-    const slicedSub = document.createElement('p');
-    slicedSub.className = 'text-xs sm:text-sm text-[#c4b5fd]';
-    slicedSub.textContent = 'Time to pass the plates around the table.';
-
+    // --- Floating "Continue" Button after slicing ---
     const slicedContinueBtn = document.createElement('button');
     slicedContinueBtn.type = 'button';
     slicedContinueBtn.className =
-      'gold-cta mt-1 min-h-[48px] px-8 py-2.5 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
+      'gold-cta pointer-events-auto min-h-[48px] px-8 py-2.5 rounded-full font-display font-semibold text-base whitespace-nowrap shrink-0 cursor-pointer hidden opacity-0 translate-y-4 transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f0bd78]';
     slicedContinueBtn.textContent = 'Continue';
-
-    slicedCard.append(slicedHeading, slicedSub, slicedContinueBtn);
-    wrapper.appendChild(slicedCard);
 
     ctx.overlayHost.appendChild(wrapper);
 
-    // Smooth entrance of Step A card
-    gsap.fromTo(
-      wishCard,
-      { opacity: 0, y: 20 },
-      { opacity: 1, y: 0, duration: 0.65, delay: 0.35, ease: 'power3.out' }
-    );
-    ctx.setPhase('wish');
+    ctx.setPhase('lights');
+
+    let lightsOn = false;
+    let cakeRevealed = false;
+    let guideStage: 'lights' | 'blow' | 'cut' | 'continue' | 'busy' = 'lights';
+
+    const onToggleLights = () => {
+      lightsOn = !lightsOn;
+      setBirthdayWish(`May this next year bring you the kind of joy that stays.`);
+
+      if (lightsOn) {
+        guideStage = 'blow';
+        guideText.textContent = 'Make a wish';
+        photoGuide.setAttribute('aria-label', 'Tap Tammana to blow the candles');
+        lightsToggleBtn.textContent = 'Turn off lights';
+        bulbImgs.forEach((img, idx) => {
+          if (img.dataset.litSrc) img.src = img.dataset.litSrc;
+          img.classList.remove('opacity-45');
+          img.classList.add('opacity-100', 'drop-shadow-[0_0_14px_rgba(244,201,122,0.85)]');
+          gsap.to(img, {
+            scale: 1.12,
+            rotation: idx % 2 === 0 ? 5 : -5,
+            duration: 1.1 + idx * 0.12,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          });
+        });
+
+        gsap.to(hemiLight, { intensity: 0.85, duration: 0.8, ease: 'power2.out' });
+        gsap.to(keyLight, { intensity: 1.05, duration: 0.8, ease: 'power2.out' });
+        gsap.to(rimLight, { intensity: 0.48, duration: 0.8, ease: 'power2.out' });
+
+        if (!cakeRevealed) {
+          cakeRevealed = true;
+          // Move light toggle to top-left corner as a persistent real light switch
+          lightsToggleBtn.className =
+            'glass-button-secondary fixed top-4 left-4 sm:top-6 sm:left-6 z-30 pointer-events-auto min-h-[42px] px-4 py-2 rounded-full font-display font-semibold text-xs sm:text-sm text-[#fff2de] hover:border-[#f0bd78]/55 cursor-pointer transition-colors duration-150';
+
+          // Launch floating b1..b7 balloons along left/right edges
+          balloonEls.forEach(({ el: bEl, targetY }, idx) => {
+            gsap.to(bEl, {
+              y: -(window.innerHeight * targetY),
+              opacity: 0.92,
+              duration: 4.8 + idx * 0.3,
+              delay: idx * 0.12,
+              ease: 'sine.out',
+              onComplete: () => {
+                gsap.to(bEl, {
+                  y: `-=${10 + (idx % 3) * 4}`,
+                  rotation: idx % 2 === 0 ? 4 : -4,
+                  duration: 2.2 + idx * 0.2,
+                  repeat: -1,
+                  yoyo: true,
+                  ease: 'sine.inOut',
+                });
+              },
+            });
+          });
+
+          // Reveal floating "Tap to blow" button
+          blowBtn.classList.remove('hidden');
+          gsap.to(blowBtn, {
+            opacity: 1,
+            y: 0,
+            duration: 0.5,
+            delay: 0.55,
+            ease: 'power3.out',
+          });
+          ctx.setPhase('candles');
+        }
+      } else {
+        guideStage = 'lights';
+        guideText.textContent = 'Tap me to begin';
+        lightsToggleBtn.textContent = 'Turn on lights';
+        bulbImgs.forEach((img) => {
+          gsap.killTweensOf(img);
+          img.src = '/birthday-assets/bulb.png';
+          img.classList.add('opacity-45');
+          img.classList.remove('opacity-100', 'drop-shadow-[0_0_14px_rgba(244,201,122,0.85)]');
+          gsap.set(img, { scale: 1, rotation: 0 });
+        });
+        gsap.to(hemiLight, { intensity: 0.2, duration: 0.6, ease: 'power2.out' });
+        gsap.to(keyLight, { intensity: 0.22, duration: 0.6, ease: 'power2.out' });
+        gsap.to(rimLight, { intensity: 0.15, duration: 0.6, ease: 'power2.out' });
+      }
+    };
+
+    lightsToggleBtn.addEventListener('click', onToggleLights);
+    cleanupDomListeners.push(() => lightsToggleBtn.removeEventListener('click', onToggleLights));
 
     // State for blowing out candles
     let blowTriggered = false;
@@ -1053,6 +1085,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       stopMicrophone();
       blowBtn.disabled = true;
       blowBtn.textContent = 'Blowing out candles...';
+      guideStage = 'busy';
+      photoGuide.disabled = true;
+      guideText.textContent = 'Watch the candles';
       ctx.setPhase('blowing');
 
       // Extinguish the 5 candles one by one with rising smoke particles
@@ -1068,6 +1103,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           gsap.to(candle.flame.scale, { x: 0.04, y: 0.04, duration: 0.22, ease: 'power2.in' });
 
           spawnSmokeAt(candle.topPos);
+          releaseWishStars(candle.topPos);
 
           // Final candle out -> pop sound + confetti burst + show "Cut the cake"
           if (idx === candles.length - 1) {
@@ -1077,22 +1113,14 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
               playCelebrationPopSound(ctx.audio.getState().muted);
               ctx.setPhase('blown');
 
-              gsap.to(blowCard, {
+              gsap.to(blowBtn, {
                 opacity: 0,
                 y: 12,
                 duration: 0.35,
                 ease: 'power2.in',
                 onComplete: () => {
-                  blowCard.classList.add('hidden');
-                  blowCard.classList.remove('flex');
-                  cutCard.classList.remove('hidden');
-                  cutCard.classList.add('flex');
-                  gsap.to(cutCard, {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.55,
-                    ease: 'power3.out',
-                  });
+                  blowBtn.classList.add('hidden');
+                  enterCutCakeStep();
                 },
               });
             }, 340);
@@ -1131,57 +1159,12 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         analyser = node;
         micSamples = new Uint8Array(new ArrayBuffer(node.fftSize));
         micActive = true;
-        blowHint.textContent = 'Blow into your mic — or tap the button below!';
       } catch {
         // Permission denied or no mic: silently keep the "Tap to blow" button only
       }
     };
 
     // Event handlers
-    const onWishSubmit = (e: Event) => {
-      e.preventDefault();
-      const result = validateWishInput(wishInput.value);
-      if (!result.valid) {
-        wishError.textContent = result.error || 'Type your wish first.';
-        wishError.classList.remove('hidden');
-        wishInput.focus();
-        return;
-      }
-
-      wishError.classList.add('hidden');
-      setBirthdayWish(result.value);
-      wishBtn.disabled = true;
-      wishInput.disabled = true;
-
-      // Fade wish card away, then reveal Step B ("Tap to blow" + mic listener)
-      gsap.to(wishCard, {
-        opacity: 0,
-        y: -12,
-        duration: 0.42,
-        ease: 'power2.in',
-        onComplete: () => {
-          wishCard.classList.add('hidden');
-          blowCard.classList.remove('hidden');
-          blowCard.classList.add('flex');
-          ctx.setPhase('blow');
-
-          gsap.to(blowCard, {
-            opacity: 1,
-            y: 0,
-            duration: 0.52,
-            ease: 'power3.out',
-          });
-          void startMicrophoneListening();
-        },
-      });
-    };
-
-    const onWishInputTyping = () => {
-      if (!wishError.classList.contains('hidden')) {
-        wishError.classList.add('hidden');
-      }
-    };
-
     const onBlowClick = () => {
       triggerBlowOut();
     };
@@ -1196,12 +1179,13 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const updateSwipeVisuals = (progress: number) => {
       swipeProgress = progress;
       const pct = `${Math.round(progress * 100)}%`;
-      swipeFill.style.width = pct;
-      swipeHandle.style.left = pct;
-      // Move 3D knife horizontally along the dotted guide above the cake
-      cakeKnife.position.x = -1.25 + progress * 2.45;
-      cakeKnife.position.z = 0.42 + Math.sin(progress * Math.PI) * 0.18;
-      cakeKnife.rotation.z = -0.16 + progress * 0.22;
+      swipeFill.style.height = pct;
+      swipeHandle.style.top = pct;
+      // Move 3D knife vertically downward into the cake as the user swipes down
+      cakeKnife.position.x = 0.35;
+      cakeKnife.position.y = tier3TopY + 1.65 - progress * 1.75;
+      cakeKnife.position.z = 0.55;
+      cakeKnife.rotation.z = -0.14 - progress * 0.16;
     };
 
     const executeCakeCutAnimation = () => {
@@ -1210,16 +1194,18 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       draggingSwipe = false;
       cuttingPhaseActive = false;
       ctx.setPhase('cutting');
+      guideStage = 'busy';
+      photoGuide.disabled = true;
+      guideText.textContent = 'Watch the slice';
 
       // Hide swipe overlay & 3D dotted guide
-      gsap.to([swipeZone, swipePromptCard], {
+      gsap.to([swipeZone, swipePromptText], {
         opacity: 0,
         duration: 0.25,
         onComplete: () => {
           swipeZone.classList.add('hidden');
           swipeZone.classList.remove('flex');
-          swipePromptCard.classList.add('hidden');
-          swipePromptCard.classList.remove('flex');
+          swipePromptText.classList.add('hidden');
         },
       });
       guideDotsGroup.visible = false;
@@ -1230,19 +1216,19 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
       const sliceTl = gsap.timeline();
       sliceTl
-        // Quick downward slice through the cake
+        // Finish downward vertical cut through the cake
         .to(cakeKnife.position, {
           x: 0.35,
-          y: tier3TopY - 0.12,
+          y: tier3TopY - 0.35,
           z: 0.55,
-          duration: 0.28,
+          duration: 0.24,
           ease: 'power3.in',
         })
         .to(
           cakeKnife.rotation,
           {
             z: -0.32,
-            duration: 0.28,
+            duration: 0.24,
             ease: 'power2.inOut',
           },
           '<'
@@ -1299,7 +1285,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
               scale: 1,
               y: 0,
               duration: 0.45,
-              ease: 'back.out(1.7)',
+              ease: 'power2.out',
               onComplete: () => {
                 gsap.to(popperBanner, {
                   opacity: 0,
@@ -1312,15 +1298,18 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
             }
           );
         })
-        // Show "Everyone wants a slice!" + Continue button
+        // Show floating Continue button
         .call(() => {
           ctx.setPhase('sliced');
-          slicedCard.classList.remove('hidden');
-          slicedCard.classList.add('flex');
-          gsap.to(slicedCard, {
+          guideStage = 'continue';
+          photoGuide.disabled = false;
+          guideText.textContent = 'Keep going';
+          photoGuide.setAttribute('aria-label', 'Tap Tammana to continue');
+          slicedContinueBtn.classList.remove('hidden');
+          gsap.to(slicedContinueBtn, {
             opacity: 1,
             y: 0,
-            duration: 0.55,
+            duration: 0.5,
             ease: 'power3.out',
           });
         }, [], '+=0.25');
@@ -1331,18 +1320,22 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const enterCutCakeStep = () => {
       cuttingPhaseActive = true;
       ctx.setPhase('cut-ready');
+      guideStage = 'cut';
+      photoGuide.disabled = false;
+      guideText.textContent = 'Swipe the knife down';
+      photoGuide.setAttribute('aria-label', 'Find the knife swipe on the cake');
 
-      // Show 3D knife, dotted guide line, and serving plate with smooth GSAP entrance
+      // Show 3D knife vertically poised above the cake, vertical dotted guide line, and serving plate
       cakeKnife.visible = true;
-      cakeKnife.position.set(-1.35, tier3TopY + 2.6, 0.45);
+      cakeKnife.position.set(0.35, tier3TopY + 2.4, 0.55);
+      cakeKnife.rotation.set(0.18, -0.35, -0.14);
       guideDotsGroup.visible = true;
       servePlateGroup.visible = true;
       servePlateGroup.scale.setScalar(0.01);
 
       gsap.to(cakeKnife.position, {
-        x: -1.25,
-        y: tier3TopY + 1.25,
-        duration: 0.6,
+        y: tier3TopY + 1.65,
+        duration: 0.55,
         ease: 'power3.out',
       });
       gsap.to(servePlateGroup.scale, {
@@ -1350,27 +1343,15 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         y: 1,
         z: 1,
         duration: 0.55,
-        ease: 'back.out(1.5)',
+        ease: 'power2.out',
       });
 
-      gsap.to(cutCard, {
-        opacity: 0,
-        y: 12,
-        duration: 0.3,
-        ease: 'power2.in',
-        onComplete: () => {
-          cutCard.classList.add('hidden');
-          cutCard.classList.remove('flex');
+      swipeZone.classList.remove('hidden');
+      swipeZone.classList.add('flex');
+      swipePromptText.classList.remove('hidden');
 
-          swipeZone.classList.remove('hidden');
-          swipeZone.classList.add('flex');
-          swipePromptCard.classList.remove('hidden');
-          swipePromptCard.classList.add('flex');
-
-          gsap.to(swipeZone, { opacity: 1, duration: 0.45, ease: 'power2.out' });
-          gsap.to(swipePromptCard, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' });
-        },
-      });
+      gsap.to(swipeZone, { opacity: 1, duration: 0.45, ease: 'power2.out' });
+      gsap.to(swipePromptText, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' });
     };
 
     const onSwipePointerDown = (e: PointerEvent) => {
@@ -1382,7 +1363,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         // Ignore if pointer capture is unavailable
       }
       const rect = swipeTrack.getBoundingClientRect();
-      const prog = computeSwipeProgress(e.clientX, rect.left, rect.width);
+      const prog = computeSwipeProgress(e.clientY, rect.top, rect.height);
       updateSwipeVisuals(prog);
       if (isSwipeCutComplete(prog)) {
         executeCakeCutAnimation();
@@ -1392,7 +1373,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const onSwipePointerMove = (e: PointerEvent) => {
       if (!draggingSwipe || !cuttingPhaseActive || sliceCompleted) return;
       const rect = swipeTrack.getBoundingClientRect();
-      const prog = computeSwipeProgress(e.clientX, rect.left, rect.width);
+      const prog = computeSwipeProgress(e.clientY, rect.top, rect.height);
       updateSwipeVisuals(prog);
       if (isSwipeCutComplete(prog)) {
         executeCakeCutAnimation();
@@ -1416,7 +1397,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     const onSwipeHandleKeyDown = (e: KeyboardEvent) => {
       if (!cuttingPhaseActive || sliceCompleted) return;
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault();
         const proxy = { p: swipeProgress };
         gsap.to(proxy, {
@@ -1429,20 +1410,26 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       }
     };
 
-    const onCutClick = () => {
-      cutBtn.disabled = true;
-      enterCutCakeStep();
-    };
-
     const onSlicedContinue = () => {
       slicedContinueBtn.disabled = true;
+      guideStage = 'busy';
+      photoGuide.disabled = true;
       ctx.nextChapter();
     };
 
-    wishCard.addEventListener('submit', onWishSubmit);
-    wishInput.addEventListener('input', onWishInputTyping);
+    const onPhotoGuideClick = () => {
+      if (guideStage === 'lights') onToggleLights();
+      else if (guideStage === 'blow') triggerBlowOut();
+      else if (guideStage === 'cut') {
+        swipeHandle.focus();
+        gsap.fromTo(swipeZone, { scale: 1 }, { scale: 1.08, duration: 0.22, yoyo: true, repeat: 1 });
+      }
+      else if (guideStage === 'continue') onSlicedContinue();
+    };
+    photoGuide.addEventListener('click', onPhotoGuideClick);
+    cleanupDomListeners.push(() => photoGuide.removeEventListener('click', onPhotoGuideClick));
+
     blowBtn.addEventListener('click', onBlowClick);
-    cutBtn.addEventListener('click', onCutClick);
     swipeTrack.addEventListener('pointerdown', onSwipePointerDown);
     swipeTrack.addEventListener('pointermove', onSwipePointerMove);
     swipeTrack.addEventListener('pointerup', onSwipePointerUp);
@@ -1450,18 +1437,15 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     swipeHandle.addEventListener('keydown', onSwipeHandleKeyDown);
     slicedContinueBtn.addEventListener('click', onSlicedContinue);
 
-    cleanupDomListeners = [
-      () => wishCard.removeEventListener('submit', onWishSubmit),
-      () => wishInput.removeEventListener('input', onWishInputTyping),
+    cleanupDomListeners.push(
       () => blowBtn.removeEventListener('click', onBlowClick),
-      () => cutBtn.removeEventListener('click', onCutClick),
       () => swipeTrack.removeEventListener('pointerdown', onSwipePointerDown),
       () => swipeTrack.removeEventListener('pointermove', onSwipePointerMove),
       () => swipeTrack.removeEventListener('pointerup', onSwipePointerUp),
       () => swipeTrack.removeEventListener('pointercancel', onSwipePointerUp),
       () => swipeHandle.removeEventListener('keydown', onSwipeHandleKeyDown),
       () => slicedContinueBtn.removeEventListener('click', onSlicedContinue),
-    ];
+    );
 
     // 7. Continuous 3D Render Loop (flickering flames, bokeh drift, mic check, smoke & confetti)
     let smoothedLightIntensity = 2.8;
@@ -1578,6 +1562,25 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           puff.sprite.material.opacity = (1 - ratio) * 0.56;
         }
 
+        // Candle sparks drift upward as stars before the next part of the journey.
+        for (let i = wishStars.length - 1; i >= 0; i--) {
+          const star = wishStars[i];
+          star.age += delta;
+          if (star.age >= star.life) {
+            cakeAssembly.remove(star.sprite);
+            star.sprite.material.dispose();
+            wishStars.splice(i, 1);
+            continue;
+          }
+          star.sprite.position.x += star.vx * delta;
+          star.sprite.position.y += star.vy * delta;
+          star.sprite.position.z += star.vz * delta;
+          const progress = star.age / star.life;
+          star.sprite.material.opacity = (1 - progress) * 0.92;
+          const size = 0.16 + progress * 0.16;
+          star.sprite.scale.set(size, size, 1);
+        }
+
         // Update 3D confetti burst physics
         for (let i = confettiPieces.length - 1; i >= 0; i--) {
           const piece = confettiPieces[i];
@@ -1610,6 +1613,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       managed.isSoftwareGl
     );
     loop.start();
+    introTl.play();
   };
 
   const destroy = () => {

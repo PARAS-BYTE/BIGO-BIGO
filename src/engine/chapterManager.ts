@@ -2,6 +2,7 @@ import type { BirthdayConfig } from '../config';
 import type { CdnLibs } from '../lib/cdnLibs';
 import type { AudioManager } from './audioManager';
 import { clampChapterIndex } from './chapterLogic';
+import { startSpaceTravelTransition } from './spaceTravelTransition';
 
 export interface ChapterInstance {
   /** Mounts the Three.js scene, DOM overlay, and GSAP animations for this chapter */
@@ -56,6 +57,7 @@ export class ChapterManager {
   private activeIndex = -1;
   private activeInstance: ChapterInstance | null = null;
   private transitionLock = false;
+  private stopTravelTransition: (() => void) | null = null;
   private destroyed = false;
 
   constructor(options: ChapterManagerOptions) {
@@ -119,19 +121,43 @@ export class ChapterManager {
         },
       };
 
-      const instance = def.create(ctx);
-      this.activeInstance = instance;
-      this.onChapterChange(clamped, def);
-      instance.init();
+      try {
+        const instance = def.create(ctx);
+        this.activeInstance = instance;
+        instance.init();
+        this.onChapterChange(clamped, def);
+      } catch (error) {
+        console.error(`Could not open chapter ${def.id}`, error);
+        try { this.activeInstance?.destroy(); } catch { /* Partial scene cleanup may fail. */ }
+        this.activeInstance = null;
+        this.canvasHost.innerHTML = '';
+        this.overlayHost.innerHTML = '';
+        const recovery = document.createElement('div');
+        recovery.className = 'flex h-full w-full flex-col items-center justify-center gap-5 px-6 text-center text-[#fff2de]';
+        const message = document.createElement('p');
+        message.textContent = 'The scene needs another moment.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'gold-cta pointer-events-auto rounded-full px-7 py-3';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => this.goTo(clamped, true), { once: true });
+        recovery.append(message, retry);
+        this.overlayHost.appendChild(recovery);
+      }
 
       gsap.fromTo(
         [this.canvasHost, this.overlayHost],
-        { opacity: 0 },
+        { opacity: 0, scale: immediate ? 1 : 0.95, filter: immediate ? 'blur(0px)' : 'blur(6px)' },
         {
           opacity: 1,
-          duration: immediate ? 0.3 : 0.55,
-          ease: 'power2.out',
+          scale: 1,
+          filter: 'blur(0px)',
+          duration: immediate ? 0.3 : 0.65,
+          ease: 'power3.out',
+          clearProps: 'transform,filter',
           onComplete: () => {
+            this.stopTravelTransition?.();
+            this.stopTravelTransition = null;
             this.transitionLock = false;
           },
         }
@@ -145,9 +171,16 @@ export class ChapterManager {
     }
 
     this.transitionLock = true;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReduced) {
+      this.stopTravelTransition?.();
+      this.stopTravelTransition = startSpaceTravelTransition(1250);
+    }
     gsap.to([this.canvasHost, this.overlayHost], {
       opacity: 0,
-      duration: 0.35,
+      scale: prefersReduced ? 1 : 1.06,
+      filter: prefersReduced ? 'blur(0px)' : 'blur(8px)',
+      duration: prefersReduced ? 0.2 : 0.48,
       ease: 'power2.in',
       onComplete: mountNext,
     });
@@ -161,6 +194,8 @@ export class ChapterManager {
 
   destroy(): void {
     this.destroyed = true;
+    this.stopTravelTransition?.();
+    this.stopTravelTransition = null;
     this.libs.gsap.killTweensOf([this.canvasHost, this.overlayHost]);
     if (this.activeInstance) {
       this.activeInstance.destroy();

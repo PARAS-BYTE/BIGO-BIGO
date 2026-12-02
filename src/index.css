@@ -1,13 +1,29 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'The Wildeast';
+  src: url('/fonts/The%20Wildeast.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Matcha Style';
+  src: url('/fonts/Matcha%20Style.otf') format('opentype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 @layer base {
   :root {
-    --space-navy: #050816;
-    --space-indigo: #0d1330;
-    --space-violet: #6d4aff;
-    --space-lavender: #c4b5fd;
-    --space-gold: #f4c97a;
-    --space-starlight: #f8f6f0;
+    --space-void: #190f13;
+    --space-obsidian: #28191d;
+    --space-solar-amber: #f0bd78;
+    --space-starlight-silver: #dfc4af;
+    --space-gold: #f0bd78;
+    --space-starlight: #fff2de;
   }
 
   html,
@@ -18,7 +34,7 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: var(--space-navy);
+    background-color: var(--space-void);
     color: var(--space-starlight);
     font-family: 'Nunito', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -26,62 +42,288 @@
 
   h1,
   h2,
-  h3,
+  h3 {
+    font-family: 'The Wildeast', Georgia, serif;
+  }
+
   .font-display {
-    font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+    font-family: 'Matcha Style', 'Nunito', sans-serif;
+  }
+
+  button.font-display {
+    font-family: 'Nunito', system-ui, sans-serif;
   }
 }
 
 @layer components {
-  /* Deep-space ambient radial vignette (pure CSS backdrop behind WebGL) */
   .space-backdrop {
     background:
-      radial-gradient(ellipse 75% 55% at 50% 25%, rgba(68, 43, 145, 0.28) 0%, rgba(13, 19, 48, 0.14) 55%, rgba(5, 8, 22, 0) 100%),
-      radial-gradient(ellipse 55% 45% at 80% 85%, rgba(244, 201, 122, 0.08) 0%, rgba(5, 8, 22, 0) 70%),
-      linear-gradient(180deg, #050816 0%, #090e24 52%, #06091a 100%);
+      radial-gradient(ellipse 78% 68% at 50% 42%, rgba(145, 75, 51, 0.26), transparent 72%),
+      radial-gradient(ellipse 56% 48% at 82% 86%, rgba(205, 130, 68, 0.12), transparent 78%),
+      linear-gradient(165deg, #352026 0%, #1e1218 59%, #130d12 100%);
+  }
+
+  .memory-gallery {
+    background: radial-gradient(ellipse at 50% 36%, #493044 0%, #231722 49%, #120e18 100%);
+  }
+  .memory-gallery-stars {
+    opacity: .75;
+    background-image:
+      radial-gradient(2px 2px at 12% 17%, #fff2de 65%, transparent 90%),
+      radial-gradient(2px 2px at 77% 24%, #f0bd78 65%, transparent 90%),
+      radial-gradient(1px 1px at 57% 72%, #fff2de 70%, transparent 95%),
+      radial-gradient(2px 2px at 87% 78%, #eaa583 65%, transparent 90%),
+      radial-gradient(1px 1px at 28% 83%, #fff2de 70%, transparent 95%);
+    background-size: 310px 280px;
+    animation: memory-stars-drift 22s linear infinite alternate;
+  }
+  .memory-photo-frame {
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(240, 189, 120, .38);
+    transform-origin: center center;
+  }
+  .memory-clothesline::before,
+  .memory-clothesline::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 2%;
+    right: 2%;
+    height: 18px;
+    border-top: 2px solid rgba(240, 189, 120, .58);
+    border-radius: 50% 50% 0 0;
+    pointer-events: none;
+  }
+  .memory-clothesline::after { display: none; }
+  .memory-pin { z-index: 1; cursor: pointer; }
+  .memory-pin:focus-visible { outline: 2px solid #f0bd78; outline-offset: 5px; }
+  .memory-finale { max-height: calc(100dvh - 3rem); overflow-y: auto; padding-block: .5rem; }
+  .memory-finale-photo { height: min(15dvh, 110px); }
+  @media (min-width: 640px) { .memory-finale-photo { height: min(21vh, 150px); } }
+  @media (max-width: 639px) {
+    .memory-clothesline::after { display: block; top: calc(50% + 12px); }
+    .memory-pin:nth-child(5) { grid-column: 3; }
+  }
+  .memory-photo-wall {
+    padding: clamp(.8rem, 3vw, 1.8rem);
+    border: 1px solid rgba(240, 189, 120, .48);
+    border-radius: 1.2rem;
+    background: linear-gradient(145deg, rgba(91, 54, 64, .88), rgba(31, 22, 35, .94));
+    box-shadow: 0 28px 90px rgba(0, 0, 0, .6), inset 0 0 0 5px rgba(255, 235, 197, .06);
+  }
+  .memory-ours-tile { grid-column: 1 / -1; justify-self: center; width: min(100%, 480px); }
+  .memory-photo-frame-final { max-width: 680px; padding-bottom: .75rem; }
+  .memory-photo-well { height: min(54dvh, 480px); }
+  .memory-photo-well-final { height: min(58dvh, 500px); }
+  @media (min-width: 640px) {
+    .memory-photo-well { height: min(60vh, 530px); }
+    .memory-photo-well-final { height: min(66vh, 560px); }
+  }
+  .memory-next-button[hidden] { display: none; }
+  .memory-photo-wall[hidden], .memory-photo-frame[hidden] { display: none; }
+  @keyframes memory-stars-drift { to { transform: translate3d(-16px, 12px, 0); } }
+  @media (prefers-reduced-motion: reduce) { .memory-gallery-stars { animation: none; } }
+  .seated-portrait::before {
+    content: '';
+    position: absolute;
+    top: .7rem;
+    left: 50%;
+    width: 4.4rem;
+    height: 4.7rem;
+    transform: translateX(-50%);
+    border: 1px solid rgba(240, 189, 120, .55);
+    border-radius: 48% 48% 25% 25%;
+    background: linear-gradient(145deg, #654351, #251923 70%);
+    box-shadow: 0 9px 25px rgba(0, 0, 0, .55);
+  }
+  .seated-portrait img, .seated-portrait span { position: relative; z-index: 1; }
+  .cake-photo-guide { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .gate-guide-button { width: min(260px, calc(100vw - 32px)); }
+
+  @media (max-width: 540px) {
+    .seated-portrait::before { width: 3.5rem; height: 3.8rem; }
+    .gate-heading { font-size: clamp(2.5rem, 10vw, 3.6rem); line-height: 1.08; }
+  }
+  @media (max-width: 639px) { nav[aria-label="Chapter progress"] { display: none; } }
+
+  .gate-content { position: relative; }
+  .gate-heading {
+    max-width: 16ch;
+    margin: 0;
+    color: #fff2de;
+    font-family: 'The Wildeast', Georgia, serif;
+    font-size: clamp(3.3rem, 8.5vw, 6rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: 0;
+    text-wrap: balance;
+    text-shadow: 0 4px 30px rgba(0, 0, 0, .55), 0 0 36px rgba(240, 189, 120, .18);
+  }
+  body[data-chapter="0"] .gate-heading { color: #243b42; text-shadow: 0 2px 25px rgba(250, 247, 238, .7); }
+  .day-opening h1, .day-opening p { color: #263e46 !important; text-shadow: 0 2px 18px rgba(255, 251, 242, .7); }
+  .day-opening h1 span, .day-opening strong { color: #805444 !important; }
+  .day-opening .typing-cursor { border-color: #805444; }
+  .day-chat-box { background: rgba(244, 243, 232, .78) !important; border-color: rgba(44, 72, 79, .22) !important; box-shadow: 0 14px 45px rgba(40, 66, 74, .11); }
+  .gate-content .gate-button {
+    border-color: #795746;
+    background: #765248;
+    color: #fff9ed;
+  }
+  .gate-content .gate-button:hover { background: #624339; }
+  .gate-button {
+    margin-top: 2.5rem;
+    min-height: 52px;
+    padding: .75rem 2rem;
+    border: 1px solid #f4ce91;
+    border-radius: 999px;
+    background: #f0bd78;
+    color: #251318;
+    font-family: 'Nunito', sans-serif;
+    font-size: .93rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .25s ease, transform .25s ease;
+  }
+  .gate-button:hover { background: #ffd39a; transform: translateY(-2px); }
+  .gate-button:active { transform: translateY(0); }
+  .gate-button:focus-visible { outline: 2px solid #fff2de; outline-offset: 4px; }
+  .gate-button:disabled { cursor: default; opacity: .65; }
+
+  body[data-chapter="0"] nav[aria-label="Chapter progress"],
+  body[data-chapter="2"] nav[aria-label="Chapter progress"] { display: none; }
+
+  .universe-reveal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.15rem;
+    width: min(100%, 34rem);
+    text-align: center;
+  }
+
+  .universe-subtitle {
+    margin: 0;
+    color: #fff2de;
+    font-family: 'The Wildeast', Georgia, serif;
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    line-height: 1.3;
+    text-wrap: balance;
+    text-shadow: 0 3px 20px rgba(19, 8, 11, 0.9);
+  }
+
+  .universe-continue {
+    min-height: 46px;
+    padding: .6rem 1.65rem;
+    border: 1px solid rgba(255, 226, 190, .72);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff2de;
+    font-family: 'Nunito', sans-serif;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .25s ease, border-color .25s ease;
+  }
+  .universe-continue:hover { background: rgba(240, 189, 120, .15); border-color: #ffe2be; }
+  .universe-continue:focus-visible { outline: 2px solid #ffe2be; outline-offset: 4px; }
+  .universe-continue:disabled { opacity: .5; cursor: default; }
+
+  .asteroid-memory-trigger {
+    position: absolute;
+    z-index: 4;
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(255, 220, 170, .65);
+    border-radius: 50%;
+    background: rgba(240, 189, 120, .07);
+    box-shadow: 0 0 20px rgba(240, 189, 120, .13);
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+  }
+  .asteroid-memory-trigger::after {
+    content: '';
+    position: absolute;
+    inset: 25px;
+    border-radius: 50%;
+    background: #ffe0ad;
+  }
+  .asteroid-memory-trigger:focus-visible { outline: 2px solid #ffe2be; outline-offset: 3px; }
+  .asteroid-memory-note {
+    position: absolute;
+    top: clamp(3rem, 10vh, 6rem);
+    left: 50%;
+    width: min(30rem, calc(100% - 3rem));
+    margin: 0;
+    color: #fff2de;
+    font-family: 'The Wildeast', Georgia, serif;
+    font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+    line-height: 1.35;
+    text-align: center;
+    text-shadow: 0 3px 16px rgba(19, 8, 11, .95);
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .finale-handwriting {
+    position: fixed;
+    z-index: 20;
+    top: 50%;
+    left: 50%;
+    width: min(90vw, 43rem);
+    margin: 0;
+    color: #fff2de;
+    font-family: 'The Wildeast', Georgia, serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    line-height: 1.25;
+    text-align: center;
+    white-space: pre-line;
+    text-shadow: 0 3px 24px rgba(19, 8, 11, .9);
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    pointer-events: none;
   }
 
   /*
-   * Midnight glassmorphism surface without heavy backdrop-filter over WebGL
-   * (prevents software-WebGL frame stalls while preserving crisp frosted depth).
+   * Obsidian solar-void glassmorphism surface without heavy backdrop-filter over WebGL
+   * (prevents software-WebGL frame stalls while preserving crisp depth on pure black).
    */
   .glass-card {
     background: linear-gradient(
       155deg,
-      rgba(24, 31, 68, 0.84) 0%,
-      rgba(13, 18, 43, 0.88) 60%,
-      rgba(19, 22, 54, 0.86) 100%
+      rgba(53, 34, 37, 0.9) 0%,
+      rgba(32, 20, 25, 0.94) 60%,
+      rgba(39, 24, 29, 0.92) 100%
     );
-    border: 1px solid rgba(244, 201, 122, 0.22);
+    border: 1px solid rgba(240, 189, 120, 0.24);
     box-shadow:
-      inset 0 1px 0 rgba(255, 248, 231, 0.14),
-      0 20px 50px rgba(3, 5, 16, 0.62),
-      0 0 28px rgba(109, 74, 255, 0.12);
+      inset 0 1px 0 rgba(255, 248, 231, 0.12),
+      0 22px 54px rgba(0, 0, 0, 0.88),
+      0 0 28px rgba(240, 189, 120, 0.06);
   }
 
   .glass-button-secondary {
     background: linear-gradient(
       160deg,
-      rgba(27, 34, 74, 0.84) 0%,
-      rgba(15, 20, 48, 0.88) 100%
+      rgba(49, 30, 34, 0.9) 0%,
+      rgba(30, 19, 24, 0.94) 100%
     );
-    border: 1px solid rgba(196, 181, 253, 0.26);
+    border: 1px solid rgba(223, 196, 175, 0.28);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 8px 24px rgba(3, 5, 16, 0.45);
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 8px 24px rgba(0, 0, 0, 0.72);
   }
 
   .gold-cta {
-    background: linear-gradient(135deg, #f7d694 0%, #e8b55d 100%);
-    color: #0b0e1e;
+    background: linear-gradient(135deg, #f8d497 0%, #e9ac64 100%);
+    color: #251318;
     box-shadow:
       inset 0 1px 0 rgba(255, 252, 240, 0.6),
-      0 10px 28px rgba(244, 201, 122, 0.28),
-      0 4px 12px rgba(5, 8, 22, 0.5);
+      0 10px 28px rgba(230, 153, 83, 0.2),
+      0 4px 12px rgba(0, 0, 0, 0.7);
   }
 
   .gold-cta:hover {
-    background: linear-gradient(135deg, #fce2aa 0%, #efc06d 100%);
+    background: linear-gradient(135deg, #ffe1aa 0%, #f2bb76 100%);
   }
 
   .typing-cursor {
@@ -90,11 +332,12 @@
     height: 1.05em;
     margin-left: 3px;
     vertical-align: -0.15em;
-    background-color: #f4c97a;
+    background-color: #f0bd78;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .typing-cursor {
     opacity: 0.7;
   }

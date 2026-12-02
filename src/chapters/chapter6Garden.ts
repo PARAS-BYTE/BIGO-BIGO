@@ -1,12 +1,12 @@
 import type * as ThreeTypes from 'three';
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
 import { getBirthdayWish } from '../engine/cakeLogic';
+import { createGardenTree, createPetalGeometry } from '../engine/gardenBotany';
 import {
   advanceMoonTapCount,
   gardenGroundHeight,
   getGardenFlowerPositions,
   resolveDisplayWish,
-  shouldRevealFinalButton,
   type GardenFlowerPlacement,
 } from '../engine/gardenLogic';
 import {
@@ -27,12 +27,12 @@ function createNightSkyTexture(THREE: ThreeModule): ThreeTypes.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, '#040717'); // deep zenith navy
-  grad.addColorStop(0.28, '#0c1030'); // midnight indigo
-  grad.addColorStop(0.5, '#1d184b'); // soft twilight violet
-  grad.addColorStop(0.64, '#2a225c'); // misty horizon violet
-  grad.addColorStop(0.78, '#131636'); // ground fog blend
-  grad.addColorStop(1.0, '#080b1d');
+  grad.addColorStop(0.0, '#000000'); // pitch-black solar zenith
+  grad.addColorStop(0.28, '#020204'); // deep void black
+  grad.addColorStop(0.5, '#07070c'); // subtle obsidian horizon glow
+  grad.addColorStop(0.64, '#0c0c12'); // misty dark horizon
+  grad.addColorStop(0.78, '#040407'); // ground fog blend
+  grad.addColorStop(1.0, '#000000');
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 512);
@@ -111,6 +111,8 @@ interface FlowerNode {
   coreMesh: ThreeTypes.Mesh;
   glowSprite: ThreeTypes.Sprite;
   hotspotBtn: HTMLButtonElement;
+  skyStar: ThreeTypes.Group | null;
+  starSettled: boolean;
   bloomed: boolean;
   opened: boolean;
   swayOffset: number;
@@ -143,7 +145,7 @@ interface GrassBladeSeed {
  *   into a glowing 3D lantern that floats up into the starry night sky.
  * - Camera transitions into a magical night garden: gradient sky with stars, soft glowing moon,
  *   rolling hills, swaying instanced grass, fireflies, and floating pollen.
- * - 7 flowers bloom one by one with GSAP (stem grows, petals unfurl, glow radiates) — one per
+ * - Six flowers bloom one by one with GSAP (stem grows, petals unfurl, glow radiates) — one per
  *   entry in CONFIG.reasons. Each flower is tappable to reveal its reason card.
  * - Easter egg: tapping the moon 5 times reveals CONFIG.secretMessage.
  * - After opening at least 4 flowers (or 25 seconds), shows the "One last thing" button.
@@ -205,6 +207,32 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     }
   };
 
+  const playLiftWhoosh = () => {
+    if (ctx.audio.getState().muted || !sfxCtx || sfxCtx.state === 'suspended') return;
+    try {
+      const now = sfxCtx.currentTime;
+      const buffer = sfxCtx.createBuffer(1, Math.ceil(sfxCtx.sampleRate * 0.62), sfxCtx.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const source = sfxCtx.createBufferSource();
+      const filter = sfxCtx.createBiquadFilter();
+      const gain = sfxCtx.createGain();
+      source.buffer = buffer;
+      filter.type = 'bandpass';
+      filter.Q.value = 0.7;
+      filter.frequency.setValueAtTime(360, now);
+      filter.frequency.exponentialRampToValueAtTime(1500, now + 0.56);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.018, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      source.connect(filter).connect(gain).connect(sfxCtx.destination);
+      source.start(now);
+      source.stop(now + 0.61);
+    } catch {
+      // The interaction remains available without sound.
+    }
+  };
+
   const init = () => {
     const { THREE, gsap } = ctx.libs;
     const { reasons, secretMessage, friendName } = ctx.config;
@@ -212,7 +240,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x131334, 0.022);
+    scene.fog = new THREE.FogExp2(0x030306, 0.022);
 
     const width = ctx.canvasHost.clientWidth || window.innerWidth;
     const height = ctx.canvasHost.clientHeight || window.innerHeight;
@@ -233,11 +261,11 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     camera.lookAt(camState.lookX, camState.lookY, camState.lookZ);
     managed.resize(camera);
 
-    // 1. Magical Night Garden Lighting Rig
-    const hemi = new THREE.HemisphereLight(0xa5b4fc, 0x162426, 0.95);
+    // 1. Nocturnal Solar-Space Garden Lighting Rig
+    const hemi = new THREE.HemisphereLight(0xf7dcc3, 0x0c1416, 0.9);
     scene.add(hemi);
 
-    const moonDirLight = new THREE.DirectionalLight(0xdce4ff, 0.92);
+    const moonDirLight = new THREE.DirectionalLight(0xf7dcc3, 0.92);
     moonDirLight.position.set(-5, 9, -6);
     scene.add(moonDirLight);
 
@@ -256,8 +284,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     );
     const pollenTex = createSoftGlowTexture(
       THREE,
-      'rgba(240, 232, 255, 0.92)',
-      'rgba(196, 181, 253, 0.25)'
+      'rgba(255, 248, 224, 0.9)',
+      'rgba(244, 201, 122, 0.22)'
     );
     const flowerGlowTex = createSoftGlowTexture(
       THREE,
@@ -267,7 +295,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const moonHaloTex = createSoftGlowTexture(
       THREE,
       'rgba(255, 248, 224, 0.62)',
-      'rgba(196, 181, 253, 0.2)'
+      'rgba(220, 224, 235, 0.16)'
     );
     extraTextures = [skyTex, moonTex, starTex, fireflyTex, pollenTex, flowerGlowTex, moonHaloTex];
 
@@ -333,9 +361,9 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     hillGeo.rotateX(-Math.PI / 2);
     const hillPos = hillGeo.attributes.position as ThreeTypes.BufferAttribute;
     const hillColors = new Float32Array(hillPos.count * 3);
-    const colNear = new THREE.Color('#193836');
-    const colMid = new THREE.Color('#152942');
-    const colFar = new THREE.Color('#1c1b44');
+    const colNear = new THREE.Color('#0d1f1d');
+    const colMid = new THREE.Color('#09131c');
+    const colFar = new THREE.Color('#090a10');
     const tempCol = new THREE.Color();
 
     for (let i = 0; i < hillPos.count; i++) {
@@ -418,6 +446,13 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     }
     grassMesh.instanceMatrix.needsUpdate = true;
     scene.add(grassMesh);
+
+    const gardenTree = createGardenTree(THREE);
+    const treeX = isPortrait ? 3.1 : 5.0;
+    const treeZ = -4.1;
+    gardenTree.position.set(treeX, gardenGroundHeight(treeX, treeZ) - 0.12, treeZ);
+    gardenTree.scale.setScalar(isPortrait ? 0.78 : 0.95);
+    scene.add(gardenTree);
 
     // 8. Glowing Fireflies (organic drifting particles)
     const fireflyCount = isPortrait ? 40 : 58;
@@ -553,7 +588,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     lanternGroup.add(lanternLight);
     scene.add(lanternGroup);
 
-    // 11. Build the 7 Blooming Flowers (one per CONFIG.reasons entry)
+    // 11. Build six blooming flowers (one per memory)
     const flowerNodes: FlowerNode[] = [];
     const interactiveMeshes: ThreeTypes.Object3D[] = [moonMesh];
 
@@ -572,10 +607,9 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     headerBanner.className =
       'absolute top-5 left-1/2 -translate-x-1/2 w-full max-w-[250px] sm:max-w-[460px] px-3 text-center pointer-events-none opacity-0 z-10';
     headerBanner.innerHTML = `
-      <p class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#f4c97a]">Garden of Happiness</p>
-      <p data-garden-subtitle class="font-display text-xs sm:text-base leading-snug text-[#f8f6f0] mt-0.5 [text-shadow:0_2px_12px_rgba(5,8,22,0.85)]">Tap the glowing blooms to open your reasons</p>
+      <p class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-[#f0bd78]">Garden of Happiness</p>
+      <p data-garden-subtitle class="font-display text-xs sm:text-base leading-snug text-[#fff2de] mt-0.5 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">Touch a flower and watch it become a star</p>
     `;
-    overlay.appendChild(headerBanner);
 
     // Projected Moon Easter-Egg Button (keeps >= 56px circular hitbox right on the moon)
     const moonBtn = document.createElement('button');
@@ -583,29 +617,38 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     moonBtn.setAttribute('aria-label', 'Tap the moon');
     moonBtn.setAttribute('data-testid', 'moon-hotspot');
     moonBtn.className =
-      'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-[66px] h-[66px] sm:w-[82px] sm:h-[82px] rounded-full bg-transparent cursor-pointer opacity-0 transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f4c97a]';
+      'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-[66px] h-[66px] sm:w-[82px] sm:h-[82px] rounded-full bg-transparent cursor-pointer opacity-0 transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f0bd78]';
     moonBtn.style.display = 'none';
     hotspotLayer.appendChild(moonBtn);
 
-    const stemMat = new THREE.MeshStandardMaterial({
-      color: 0x358c6b,
-      emissive: 0x103326,
-      emissiveIntensity: 0.3,
-      roughness: 0.72,
-    });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x4f7050, roughness: 0.92 });
     const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x3da178,
-      emissive: 0x123828,
-      emissiveIntensity: 0.35,
-      roughness: 0.68,
+      color: 0x67895d,
+      vertexColors: true,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
     });
 
     placements.forEach((p, idx) => {
+      const flowerStyles = [
+        { outer: 12, inner: 0, length: 0.45, width: 0.14, core: 0.12, open: -0.09 }, // daisy
+        { outer: 5, inner: 3, length: 0.43, width: 0.38, core: 0.085, open: -0.19 }, // poppy
+        { outer: 7, inner: 10, length: 0.37, width: 0.25, core: 0.065, open: -0.28 }, // rose
+        { outer: 8, inner: 0, length: 0.44, width: 0.26, core: 0.105, open: -0.12 }, // cosmos
+        { outer: 13, inner: 0, length: 0.41, width: 0.17, core: 0.16, open: -0.08 }, // sunflower
+      ];
+      const flowerStyle = flowerStyles[idx % flowerStyles.length];
       const root = new THREE.Group();
       root.position.set(p.x, p.y - 0.03, p.z);
 
-      const stemGeo = new THREE.CylinderGeometry(0.028, 0.044, p.stemHeight, 8);
-      stemGeo.translate(0, p.stemHeight / 2, 0);
+      const stemGeo = new THREE.TubeGeometry(
+        new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3((idx % 2 ? 1 : -1) * 0.09, p.stemHeight * 0.55, 0),
+          new THREE.Vector3(0, p.stemHeight, 0)
+        ),
+        12, 0.032, 7, false
+      );
       const stem = new THREE.Mesh(stemGeo, stemMat);
       stem.scale.set(1, 0.001, 1);
       stem.userData = { interactType: 'flower', flowerIndex: idx };
@@ -613,13 +656,10 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       const leaves: ThreeTypes.Mesh[] = [];
       for (let side = -1; side <= 1; side += 2) {
-        const leafGeo = new THREE.SphereGeometry(0.14, 10, 8);
-        leafGeo.scale(1.65, 0.32, 0.65);
-        leafGeo.translate(side * 0.16, 0, 0);
+        const leafGeo = createPetalGeometry(THREE, 0.39, 0.19, true);
         const leaf = new THREE.Mesh(leafGeo, leafMat);
         leaf.position.set(0, p.stemHeight * (side < 0 ? 0.38 : 0.56), 0);
-        leaf.rotation.z = side * 0.42;
-        leaf.rotation.y = side * 0.35 + idx * 0.4;
+        leaf.rotation.set(-0.35, side * 1.2 + idx * 0.2, side * 0.24);
         leaf.scale.set(0.001, 0.001, 0.001);
         root.add(leaf);
         leaves.push(leaf);
@@ -631,12 +671,12 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       root.add(bloomHead);
 
       const coreMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 14, 12),
+        new THREE.SphereGeometry(flowerStyle.core, 16, 12),
         new THREE.MeshStandardMaterial({
-          color: 0xfff5c0,
-          emissive: 0xffd570,
-          emissiveIntensity: 1.05,
-          roughness: 0.35,
+          color: idx % 5 === 2 ? 0x9c6b49 : idx % 5 === 3 ? 0x695044 : 0xd5a84f,
+          emissive: 0x8b5b25,
+          emissiveIntensity: 0.12,
+          roughness: 0.87,
         })
       );
       coreMesh.userData = { interactType: 'flower', flowerIndex: idx };
@@ -645,27 +685,34 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       const petalMat = new THREE.MeshStandardMaterial({
         color: p.petalColorHex,
-        emissive: p.petalColorHex,
-        emissiveIntensity: 0.36,
-        roughness: 0.42,
-        metalness: 0.05,
+        vertexColors: true,
+        roughness: 0.92,
         side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 1,
       });
 
       const petalPivots: ThreeTypes.Group[] = [];
-      const petalCount = 6;
-      for (let k = 0; k < petalCount; k++) {
-        const angle = (k / petalCount) * Math.PI * 2;
+      for (let k = 0; k < flowerStyle.outer + flowerStyle.inner; k++) {
+        const inner = k >= flowerStyle.outer;
+        const ringIndex = inner ? k - flowerStyle.outer : k;
+        const roseRing = inner && idx % 5 === 2 ? Math.floor(ringIndex / 5) : 0;
+        const petalCount = inner && idx % 5 === 2 ? 5 : inner ? flowerStyle.inner : flowerStyle.outer;
+        const angle = ((inner && idx % 5 === 2 ? ringIndex % 5 : ringIndex) / petalCount) * Math.PI * 2
+          + (inner ? 0.28 + roseRing * 0.35 : 0);
         const pivot = new THREE.Group();
         pivot.rotation.y = angle;
 
         // Hinge tilted up into a closed bud initially, then unfurls outward via GSAP
         const hinge = new THREE.Group();
-        hinge.rotation.x = 1.28;
+        hinge.rotation.x = -1.08;
+        hinge.userData.openAngle = inner ? -0.48 - roseRing * 0.23 : flowerStyle.open;
 
-        const petalGeo = new THREE.SphereGeometry(0.16, 10, 10);
-        petalGeo.scale(0.68, 0.24, 1.55);
-        petalGeo.translate(0, 0, 0.2);
+        const petalGeo = createPetalGeometry(
+          THREE,
+          inner ? flowerStyle.length * (idx % 5 === 2 ? 0.72 - roseRing * 0.18 : 0.56) : flowerStyle.length,
+          inner ? flowerStyle.width * 0.84 : flowerStyle.width
+        );
         const petalMesh = new THREE.Mesh(petalGeo, petalMat);
         petalMesh.userData = { interactType: 'flower', flowerIndex: idx };
         hinge.add(petalMesh);
@@ -675,6 +722,24 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         bloomHead.add(pivot);
         petalPivots.push(hinge);
       }
+
+      const stamenMat = new THREE.MeshStandardMaterial({ color: 0xf5ce72, roughness: 0.82 });
+      const stamenGeo = new THREE.SphereGeometry(0.022, 6, 5);
+      for (let k = 0; k < (idx % 5 === 2 ? 5 : 13); k++) {
+        const angle = k * 2.39996;
+        const radius = 0.055 + (k % 3) * 0.019;
+        const stamen = new THREE.Mesh(stamenGeo, stamenMat);
+        stamen.position.set(Math.cos(angle) * radius, 0.08 + (k % 4) * 0.017, Math.sin(angle) * radius);
+        bloomHead.add(stamen);
+      }
+
+      const bloomHit = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 10, 8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      bloomHit.userData = { interactType: 'flower', flowerIndex: idx };
+      bloomHead.add(bloomHit);
+      interactiveMeshes.push(bloomHit);
 
       const glowSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -686,7 +751,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
           depthWrite: false,
         })
       );
-      glowSprite.scale.set(1.35, 1.35, 1);
+      glowSprite.scale.set(1.1, 1.1, 1);
       bloomHead.add(glowSprite);
 
       scene!.add(root);
@@ -694,12 +759,11 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       // Projected accessible button over each flower bloom
       const hotspotBtn = document.createElement('button');
       hotspotBtn.type = 'button';
-      hotspotBtn.setAttribute('aria-label', `Open flower ${idx + 1}`);
+      hotspotBtn.setAttribute('aria-label', `Open flower ${idx + 1} and read its memory`);
       hotspotBtn.setAttribute('data-flower-index', String(idx));
       hotspotBtn.className =
-        'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 min-w-[46px] min-h-[46px] rounded-full flex items-center justify-center cursor-pointer opacity-0 transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f4c97a]';
+        'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-[62px] h-[62px] rounded-full bg-transparent cursor-pointer opacity-0 focus-visible:outline-2 focus-visible:outline-[#f0bd78]';
       hotspotBtn.style.display = 'none';
-      hotspotBtn.innerHTML = `<span class="w-6 h-6 rounded-full border border-[#f4c97a]/70 bg-[#0b102c]/55 text-[#f4c97a] font-display text-[11px] font-semibold flex items-center justify-center shadow-[0_0_12px_rgba(244,201,122,0.45)]">${idx + 1}</span>`;
       hotspotLayer.appendChild(hotspotBtn);
 
       flowerNodes.push({
@@ -713,6 +777,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         coreMesh,
         glowSprite,
         hotspotBtn,
+        skyStar: null,
+        starSettled: false,
         bloomed: false,
         opened: false,
         swayOffset: idx * 0.95,
@@ -728,23 +794,22 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     wishCard.className =
       'glass-card pointer-events-auto w-full max-w-[350px] sm:max-w-[440px] rounded-3xl px-6 py-7 sm:px-8 sm:py-8 text-center flex flex-col items-center gap-3.5';
     wishCard.innerHTML = `
-      <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]">Your Birthday Wish</p>
-      <p class="font-display text-lg sm:text-xl leading-snug text-[#f8f6f0] [text-wrap:balance]">“${displayWish.replace(/</g, '&lt;').replace(/>/g, '&gt;')}”</p>
-      <p class="text-xs sm:text-sm text-[#c4b5fd]">Sending it up to the night sky...</p>
+      <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]">A wish for you</p>
+      <p class="font-display text-lg sm:text-xl leading-snug text-[#fff2de] [text-wrap:balance]">“${displayWish.replace(/</g, '&lt;').replace(/>/g, '&gt;')}”</p>
+      <p class="text-xs sm:text-sm text-[#dfc4af]">Sending it up to the night sky...</p>
     `;
     const releaseBtn = document.createElement('button');
     releaseBtn.type = 'button';
     releaseBtn.className =
-      'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
+      'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
     releaseBtn.textContent = 'Release lantern';
     wishCard.appendChild(releaseBtn);
     wishStage.appendChild(wishCard);
-    overlay.appendChild(wishStage);
 
     // 13. Floating Reason Card (shown when a flower is tapped)
     const reasonCardWrap = document.createElement('div');
     reasonCardWrap.className =
-      'absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2.5rem)] max-w-[348px] sm:max-w-[420px] pointer-events-none';
+      'absolute top-[38%] left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2.5rem)] max-w-[348px] sm:max-w-[420px] pointer-events-none';
     reasonCardWrap.style.display = 'none';
 
     const reasonCard = document.createElement('div');
@@ -753,15 +818,15 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       'glass-card pointer-events-auto rounded-3xl px-5 py-4 sm:px-6 sm:py-5 text-center flex flex-col items-center gap-2.5';
 
     const reasonKicker = document.createElement('p');
-    reasonKicker.className = 'text-xs font-semibold tracking-wide text-[#f4c97a]';
+    reasonKicker.className = 'text-xs font-semibold tracking-wide text-[#f0bd78]';
 
     const reasonText = document.createElement('p');
-    reasonText.className = 'font-display text-base sm:text-lg leading-snug text-[#f8f6f0]';
+    reasonText.className = 'font-display text-base sm:text-lg leading-snug text-[#fff2de]';
 
     const reasonCloseBtn = document.createElement('button');
     reasonCloseBtn.type = 'button';
     reasonCloseBtn.className =
-      'glass-button-secondary mt-0.5 min-h-[40px] px-5 py-1.5 rounded-full font-display text-xs sm:text-sm font-medium text-[#f8f6f0] hover:border-[#f4c97a]/55 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#f4c97a]';
+      'glass-button-secondary mt-0.5 min-h-[40px] px-5 py-1.5 rounded-full font-display text-xs sm:text-sm font-medium text-[#fff2de] hover:border-[#f0bd78]/55 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#f0bd78]';
     reasonCloseBtn.textContent = 'Close';
 
     reasonCard.append(reasonKicker, reasonText, reasonCloseBtn);
@@ -771,7 +836,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     // 14. Secret Moon Easter-Egg Modal Card
     const moonCardBackdrop = document.createElement('div');
     moonCardBackdrop.className =
-      'absolute inset-0 z-30 flex items-center justify-center px-5 pb-16 pt-16 bg-[#050816]/55 pointer-events-auto';
+      'absolute inset-0 z-30 flex items-center justify-center px-5 pb-16 pt-16 bg-black/75 pointer-events-auto';
     moonCardBackdrop.style.display = 'none';
 
     const moonCard = document.createElement('div');
@@ -779,82 +844,177 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     moonCard.className =
       'glass-card w-full max-w-[350px] sm:max-w-[440px] rounded-3xl px-6 py-7 text-center flex flex-col items-center gap-3.5';
     moonCard.innerHTML = `
-      <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]">Secret Moon Note · Easter Egg</p>
-      <h2 class="font-display text-xl sm:text-2xl font-semibold text-[#f8f6f0]">You found it, ${friendName}!</h2>
-      <p class="text-sm sm:text-base leading-relaxed text-[#e6e9f8]">${secretMessage.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+      <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]">Secret Moon Note · Easter Egg</p>
+      <h2 class="font-display text-xl sm:text-2xl font-semibold text-[#fff2de]">You found it, ${friendName}!</h2>
+      <p class="text-sm sm:text-base leading-relaxed text-[#e5e7eb]">${secretMessage.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
     `;
     const moonCloseBtn = document.createElement('button');
     moonCloseBtn.type = 'button';
     moonCloseBtn.className =
-      'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#f4c97a]';
+      'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#f0bd78]';
     moonCloseBtn.textContent = 'Close';
     moonCard.appendChild(moonCloseBtn);
     moonCardBackdrop.appendChild(moonCard);
     overlay.appendChild(moonCardBackdrop);
 
-    // 15. Bottom "One last thing" CTA (revealed after >= 4 flowers opened OR 25s in garden)
+    // 15. Tammana's side guide appears once every flower has become a star.
     const finalBtnWrap = document.createElement('div');
     finalBtnWrap.className =
-      'absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0';
+      'cake-photo-guide absolute right-3 sm:right-8 z-20 pointer-events-none opacity-0';
     finalBtnWrap.style.display = 'none';
 
     const finalBtn = document.createElement('button');
     finalBtn.type = 'button';
     finalBtn.className =
-      'gold-cta pointer-events-auto min-h-[48px] px-8 py-2.5 rounded-full font-display font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
-    finalBtn.textContent = 'One last thing';
+      'pointer-events-auto flex items-center gap-2 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/90 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    finalBtn.setAttribute('aria-label', 'Continue to the photos');
+    const finalGuidePhoto = document.createElement('img');
+    finalGuidePhoto.src = '/people/tammana.PNG';
+    finalGuidePhoto.alt = '';
+    finalGuidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
+    const finalGuideText = document.createElement('span');
+    finalGuideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
+    finalGuideText.textContent = 'See our photos';
+    finalBtn.append(finalGuidePhoto, finalGuideText);
     finalBtnWrap.appendChild(finalBtn);
     overlay.appendChild(finalBtnWrap);
 
     // State tracking
     let lanternLaunched = false;
     let inGardenPhase = false;
-    let gardenStartTime = 0;
     let finalBtnRevealed = false;
     let moonTaps = 0;
     const openedFlowers = new Set<number>();
 
-    const maybeRevealFinalButton = (elapsedGardenSec: number) => {
+    const maybeRevealFinalButton = () => {
       if (finalBtnRevealed) return;
-      if (!shouldRevealFinalButton(openedFlowers.size, elapsedGardenSec)) return;
+      if (openedFlowers.size < reasons.length || flowerNodes.some((flower) => !flower.starSettled)) return;
       finalBtnRevealed = true;
       finalBtnWrap.style.display = 'block';
       const tl = gsap.timeline();
       tl.fromTo(
         finalBtnWrap,
         { opacity: 0, y: 18, scale: 0.94 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'back.out(1.4)' }
+        { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power2.out' }
       );
       activeTimelines.push(tl);
       ctx.setPhase('garden-ready');
+    };
+
+    const scatterFlowerIntoStars = (node: FlowerNode) => {
+      if (!scene) return;
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld(true);
+      const skySlots: Array<[number, number]> = [
+        [-0.28, 0.72], [0.12, 0.78], [0.48, 0.67], [0.72, 0.46],
+        [-0.13, 0.45], [0.30, 0.38], [0.62, 0.23],
+      ];
+      const [screenX, screenY] = skySlots[node.index % skySlots.length];
+      const centerDirection = new THREE.Vector3(screenX, screenY, 0.5)
+        .unproject(camera).sub(camera.position).normalize();
+      const center = camera.position.clone().add(centerDirection.multiplyScalar(24));
+      const starField = new THREE.Group();
+      starField.position.copy(center);
+      scene.add(starField);
+      node.skyStar = starField;
+      node.hotspotBtn.style.display = 'none';
+      for (let i = interactiveMeshes.length - 1; i >= 0; i--) {
+        if (interactiveMeshes[i].userData.flowerIndex === node.index) interactiveMeshes.splice(i, 1);
+      }
+
+      const flight = gsap.timeline();
+      let lastArrival = 0;
+      node.petalPivots.forEach((hinge, i) => {
+        const petal = hinge.children[0] as ThreeTypes.Mesh | undefined;
+        if (!petal) return;
+        scene!.attach(petal);
+        petal.material = (petal.material as ThreeTypes.MeshStandardMaterial).clone();
+        const source = petal.position.clone();
+        const angle = (i / node.petalPivots.length) * Math.PI * 2
+          + node.index * 0.4 + (Math.random() - 0.5) * 0.6;
+        const spread = i === 0 ? 0.012 : 0.07 + Math.random() * 0.14;
+        const burstDistance = 0.7 + Math.random() * 0.65;
+        const starX = Math.max(-0.88, Math.min(0.88, screenX + Math.cos(angle) * spread));
+        const starY = Math.max(0.14, Math.min(0.89, screenY + Math.sin(angle) * spread * 0.76));
+        const direction = new THREE.Vector3(starX, starY, 0.5)
+          .unproject(camera).sub(camera.position).normalize();
+        const destination = camera.position.clone().add(direction.multiplyScalar(23 + (i % 3) * 1.2));
+        const star = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: starTex, color: node.placement.glowColorHex,
+          transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+          depthWrite: false, fog: false,
+        }));
+        star.position.copy(destination).sub(center);
+        star.scale.set(0.001, 0.001, 1);
+        starField.add(star);
+
+        const burstAt = 0.06 + i * 0.035;
+        const riseAt = burstAt + 0.5;
+        const arrival = riseAt + 1.8 + (i % 4) * 0.18;
+        lastArrival = Math.max(lastArrival, arrival);
+        flight.to(petal.position, {
+          x: source.x + Math.cos(angle) * burstDistance,
+          y: source.y + Math.sin(angle * 1.3) * 0.72 + 0.18,
+          z: source.z + Math.sin(angle * 1.7) * 0.55,
+          duration: 0.5, ease: 'power2.out',
+        }, burstAt);
+        flight.to(petal.position, {
+          x: destination.x, y: destination.y, z: destination.z,
+          duration: arrival - riseAt, ease: 'power2.inOut',
+        }, riseAt);
+        flight.to(petal.rotation, {
+          x: petal.rotation.x + Math.PI * 1.4,
+          y: petal.rotation.y + angle,
+          z: petal.rotation.z + Math.PI * 1.2,
+          duration: arrival - burstAt, ease: 'none',
+        }, burstAt);
+        flight.to(petal.scale, { x: 0.08, y: 0.08, z: 0.08, duration: 0.38 }, arrival - 0.35);
+        flight.to(petal.material, { opacity: 0, duration: 0.34 }, arrival - 0.32);
+        flight.to(star.scale, {
+          x: 0.34 + (i % 3) * 0.07, y: 0.34 + (i % 3) * 0.07,
+          duration: 0.42, ease: 'back.out(1.6)',
+        }, arrival - 0.12);
+        flight.to(star.material, { opacity: 0.78 + (i % 4) * 0.045, duration: 0.45 }, arrival - 0.12);
+        flight.call(() => { petal.visible = false; }, undefined, arrival + 0.05);
+      });
+      flight.to(node.bloomHead.scale, { x: 0.2, y: 0.2, z: 0.2, duration: 0.72, ease: 'power2.in' }, 0.1);
+      flight.to(node.glowSprite.material, { opacity: 0.04, duration: 0.6 }, 0.1);
+      flight.call(() => {
+        node.starSettled = true;
+        node.hotspotBtn.setAttribute('aria-label', `Read memory from flower ${node.index + 1}`);
+        node.hotspotBtn.style.width = '104px';
+        node.hotspotBtn.style.height = '104px';
+        node.hotspotBtn.style.display = 'block';
+        gsap.set(node.hotspotBtn, { opacity: 1 });
+        playChime(880 + node.index * 48, 0.62, 0.035);
+        maybeRevealFinalButton();
+      }, undefined, lastArrival + 0.35);
+      activeTimelines.push(flight);
     };
 
     const showReasonCard = (idx: number) => {
       const node = flowerNodes[idx];
       if (!node || !node.bloomed) return;
 
+      const firstOpen = !node.opened;
       openedFlowers.add(idx);
       node.opened = true;
 
-      // Update flower badge visually to show it has been opened
-      const badge = node.hotspotBtn.querySelector('span');
-      if (badge) {
-        badge.textContent = '✓';
-        badge.className =
-          'w-6 h-6 rounded-full border border-[#f4c97a] bg-[#f4c97a] text-[#050816] font-display text-[11px] font-bold flex items-center justify-center shadow-[0_0_14px_rgba(244,201,122,0.85)]';
-      }
+      if (firstOpen) scatterFlowerIntoStars(node);
 
       // Play musical scale chime & bounce bloom
       const scaleFreqs = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
       playChime(scaleFreqs[idx % scaleFreqs.length], 0.55, 0.065);
+      if (firstOpen) playLiftWhoosh();
 
-      const pulseTl = gsap.timeline();
-      pulseTl
-        .to(node.bloomHead.scale, { x: 1.24, y: 1.24, z: 1.24, duration: 0.2, ease: 'power2.out' })
-        .to(node.bloomHead.scale, { x: 1.0, y: 1.0, z: 1.0, duration: 0.35, ease: 'elastic.out(1, 0.5)' });
-      activeTimelines.push(pulseTl);
+      if (!firstOpen && node.skyStar) {
+        const pulseTl = gsap.timeline();
+        pulseTl.to(node.skyStar.scale, { x: 1.28, y: 1.28, z: 1.28, duration: 0.16 })
+          .to(node.skyStar.scale, { x: 1, y: 1, z: 1, duration: 0.3 });
+        activeTimelines.push(pulseTl);
+      }
 
-      reasonKicker.textContent = `Reason ${idx + 1} of ${reasons.length}`;
+      reasonKicker.textContent = `Memory ${idx + 1} of ${reasons.length}`;
       reasonText.textContent = reasons[idx] || '';
       reasonCardWrap.style.display = 'block';
 
@@ -870,12 +1030,10 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       if (subtitleEl) {
         subtitleEl.textContent =
           openedFlowers.size < 4
-            ? `${openedFlowers.size} of ${reasons.length} blooms opened`
-            : `${openedFlowers.size} of ${reasons.length} blooms opened · tap any bloom or continue`;
+            ? `${openedFlowers.size} of ${reasons.length} flowers became stars`
+            : `${openedFlowers.size} of ${reasons.length} stars in the sky · tap a star or continue`;
       }
 
-      const elapsedGardenSec = inGardenPhase ? (performance.now() - gardenStartTime) * 0.001 : 0;
-      maybeRevealFinalButton(elapsedGardenSec);
     };
 
     const closeReasonCard = () => {
@@ -919,7 +1077,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         modalTl.fromTo(
           moonCard,
           { opacity: 0, y: 16, scale: 0.93 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'back.out(1.4)' }
+          { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'power2.out' }
         );
         activeTimelines.push(modalTl);
       }
@@ -936,23 +1094,14 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       activeTimelines.push(tl);
     };
 
-    // Start blooming the 7 flowers one by one with GSAP
+    // Start blooming the six flowers one by one with GSAP
     const startGardenBloom = () => {
       if (inGardenPhase || destroyed) return;
       inGardenPhase = true;
-      gardenStartTime = performance.now();
       ctx.setPhase('garden');
 
       moonBtn.style.display = 'block';
       gsap.to(moonBtn, { opacity: 1, duration: 0.5 });
-
-      const headerTl = gsap.timeline();
-      headerTl.fromTo(
-        headerBanner,
-        { opacity: 0, y: -12 },
-        { opacity: 1, y: 0, duration: 0.65, ease: 'power2.out' }
-      );
-      activeTimelines.push(headerTl);
 
       // Staggered one-by-one GSAP bloom (stem grows -> leaves & petals open -> glow appears)
       flowerNodes.forEach((node, idx) => {
@@ -966,7 +1115,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         node.leaves.forEach((leaf, li) => {
           tl.to(
             leaf.scale,
-            { x: 1, y: 1, z: 1, duration: 0.36, ease: 'back.out(1.6)' },
+            { x: 1, y: 1, z: 1, duration: 0.36, ease: 'power2.out' },
             0.18 + li * 0.08
           );
         });
@@ -974,13 +1123,13 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         // 3. Bloom bud pops at tip of stem & petals open gracefully
         tl.to(
           node.bloomHead.scale,
-          { x: 1, y: 1, z: 1, duration: 0.38, ease: 'back.out(1.5)' },
+          { x: 1, y: 1, z: 1, duration: 0.38, ease: 'power2.out' },
           0.32
         );
         node.petalPivots.forEach((hinge) => {
           tl.to(
             hinge.rotation,
-            { x: 0.42, duration: 0.62, ease: 'back.out(1.3)' },
+            { x: hinge.userData.openAngle as number, duration: 0.82, ease: 'power2.out' },
             0.38
           );
         });
@@ -988,7 +1137,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         // 4. Magical bloom aura illuminates
         tl.to(
           node.glowSprite.material,
-          { opacity: 0.82, duration: 0.5, ease: 'power2.out' },
+          { opacity: 0.28, duration: 0.5, ease: 'power2.out' },
           0.42
         );
 
@@ -1028,25 +1177,25 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       tl.to(
         lanternGroup.scale,
-        { x: 1, y: 1, z: 1, duration: 0.55, ease: 'back.out(1.4)' },
+        { x: 1, y: 1, z: 1, duration: 0.55, ease: 'power2.out' },
         0.38
       );
 
-      // Float lantern smoothly up into the starry night sky
+      // Float lantern far away into the deep starry night sky
       tl.to(
         lanternGroup.position,
         {
-          x: isPortrait ? 0.65 : 1.45,
-          y: 7.4,
-          z: -7.8,
-          duration: 4.8,
+          x: isPortrait ? 1.35 : 2.8,
+          y: 12.6,
+          z: -22.0,
+          duration: 6.2,
           ease: 'power1.inOut',
         },
         0.55
       );
       tl.to(
         lanternGroup.scale,
-        { x: 0.45, y: 0.45, z: 0.45, duration: 4.6, ease: 'power1.inOut' },
+        { x: 0.16, y: 0.16, z: 0.16, duration: 6.0, ease: 'power1.inOut' },
         0.75
       );
 
@@ -1072,18 +1221,9 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       activeTimelines.push(tl);
     };
 
-    // Intro entrance for wish card + automatic release timer
-    const introTl = gsap.timeline();
-    introTl.fromTo(
-      wishCard,
-      { opacity: 0, y: 20, scale: 0.95 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power3.out' }
-    );
-    activeTimelines.push(introTl);
-
     scheduleTimer(() => {
       if (!lanternLaunched) launchWishLantern();
-    }, 3600);
+    }, 300);
 
     // Wire button event listeners
     const onReleaseClick = () => launchWishLantern();
@@ -1148,7 +1288,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     // Projection helper for synced DOM hotspots
     const projVec = new THREE.Vector3();
     const syncHotspots = () => {
-      if (!managed) return;
+      if (!managed || !scene) return;
       const w = ctx.canvasHost.clientWidth || window.innerWidth;
       const h = ctx.canvasHost.clientHeight || window.innerHeight;
 
@@ -1160,16 +1300,19 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         }
       }
 
+      scene.updateMatrixWorld();
       for (const node of flowerNodes) {
         if (node.hotspotBtn.style.display === 'none') continue;
-        projVec
-          .set(node.placement.x, node.placement.y + node.placement.stemHeight + 0.12, node.placement.z)
-          .project(camera);
-        if (projVec.z < 1) {
-          const sx = Math.max(30, Math.min(w - 30, (projVec.x * 0.5 + 0.5) * w));
-          const sy = Math.max(82, Math.min(h - 92, (-projVec.y * 0.5 + 0.5) * h));
+        const anchor = node.starSettled && node.skyStar ? node.skyStar : node.bloomHead;
+        anchor.getWorldPosition(projVec).project(camera);
+        if (projVec.z < 1 && Math.abs(projVec.x) < 1.15 && Math.abs(projVec.y) < 1.15) {
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
           node.hotspotBtn.style.left = `${sx}px`;
           node.hotspotBtn.style.top = `${sy}px`;
+          node.hotspotBtn.style.pointerEvents = 'auto';
+        } else {
+          node.hotspotBtn.style.pointerEvents = 'none';
         }
       }
     };
@@ -1208,12 +1351,27 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         }
         grassMesh.instanceMatrix.needsUpdate = true;
 
-        // Gentle sway on bloomed flowers + subtle halo pulse
+        gardenTree.rotation.z = Math.sin(elapsed * 0.44) * 0.009;
+        gardenTree.rotation.x = Math.sin(elapsed * 0.31 + 1.2) * 0.006;
+
+        // A slow breeze moves stems, heads and individual petals.
         for (const node of flowerNodes) {
-          node.root.rotation.z = Math.sin(elapsed * 1.15 + node.swayOffset) * 0.045;
+          node.root.rotation.z = Math.sin(elapsed * 0.85 + node.swayOffset) * 0.045;
+          node.root.rotation.x = Math.sin(elapsed * 0.62 + node.swayOffset) * 0.023;
           if (node.bloomed) {
-            const pulse = 1.3 + Math.sin(elapsed * 2.1 + node.swayOffset) * 0.14;
+            node.bloomHead.rotation.y = Math.sin(elapsed * 0.5 + node.swayOffset) * 0.035;
+            node.petalPivots.forEach((hinge, i) => {
+              hinge.rotation.x = (hinge.userData.openAngle as number)
+                + Math.sin(elapsed * 1.05 + node.swayOffset + i * 0.48) * 0.018;
+            });
+            const pulse = 1.1 + Math.sin(elapsed * 1.4 + node.swayOffset) * 0.08;
             node.glowSprite.scale.set(pulse, pulse, 1);
+          }
+          if (node.starSettled && node.skyStar) {
+            node.skyStar.children.forEach((point, i) => {
+              const starPoint = point as ThreeTypes.Sprite;
+              starPoint.material.opacity = 0.72 + Math.sin(elapsed * (1.1 + i * 0.06) + node.swayOffset + i) * 0.18;
+            });
           }
         }
 
@@ -1244,8 +1402,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
         // Check 25-second fallback reveal condition for "One last thing"
         if (inGardenPhase && !finalBtnRevealed) {
-          const elapsedGardenSec = (performance.now() - gardenStartTime) * 0.001;
-          maybeRevealFinalButton(elapsedGardenSec);
+          maybeRevealFinalButton();
         }
 
         syncHotspots();

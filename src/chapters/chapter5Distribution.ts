@@ -44,6 +44,7 @@ interface PlateNode {
   tagBtn: HTMLButtonElement;
   landed: boolean;
   visited: boolean;
+  escaped: boolean;
 }
 
 /**
@@ -70,7 +71,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b0a1f, 0.028);
+    scene.fog = new THREE.FogExp2(0x000000, 0.026);
 
     const width = ctx.canvasHost.clientWidth || window.innerWidth;
     const height = ctx.canvasHost.clientHeight || window.innerHeight;
@@ -85,15 +86,15 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     camera.lookAt(0, 0.25, 0.35);
     managed.resize(camera);
 
-    // 1. Cozy Lighting Rig
-    const hemi = new THREE.HemisphereLight(0xb2bdfc, 0x3b243f, 0.92);
+    // 1. Cozy Solar-Space Lighting Rig
+    const hemi = new THREE.HemisphereLight(0xf7dcc3, 0x1b1918, 0.92);
     scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xffe7c7, 1.12);
     key.position.set(4.5, 9.0, 6.0);
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xb794f4, 0.58);
+    const rim = new THREE.DirectionalLight(0xf4c97a, 0.5);
     rim.position.set(-5.5, 5.0, -4.5);
     scene.add(rim);
 
@@ -111,9 +112,9 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const tableTop = new THREE.Mesh(
       new THREE.CylinderGeometry(tableRadius, tableRadius - 0.15, 0.24, 48),
       new THREE.MeshStandardMaterial({
-        color: 0x261a38,
-        roughness: 0.62,
-        metalness: 0.08,
+        color: 0x121216,
+        roughness: 0.58,
+        metalness: 0.14,
       })
     );
     tableTop.position.y = -0.12;
@@ -134,7 +135,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.46, 0.86, 2.8, 20),
-      new THREE.MeshStandardMaterial({ color: 0x191229, roughness: 0.72 })
+      new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.72 })
     );
     pedestal.position.y = -1.55;
     tableGroup.add(pedestal);
@@ -180,11 +181,43 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     centerStand.add(coreCake);
     scene.add(centerStand);
 
+    const binX = isPortrait ? 1.8 : 3.65;
+    const binZ = isPortrait ? 3.8 : 2.25;
+    const binY = -1.65;
+    const dustbin = new THREE.Group();
+    dustbin.position.set(binX, binY, binZ);
+    const binMat = new THREE.MeshStandardMaterial({
+      color: 0x53504c, metalness: 0.36, roughness: 0.68, side: THREE.DoubleSide,
+    });
+    const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 1.1, 24, 1, true), binMat);
+    dustbin.add(binBody);
+    const binInterior = new THREE.Mesh(
+      new THREE.CircleGeometry(0.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0x16191c, side: THREE.DoubleSide })
+    );
+    binInterior.rotation.x = -Math.PI / 2;
+    binInterior.position.y = 0.49;
+    dustbin.add(binInterior);
+    const binRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.04, 8, 28),
+      new THREE.MeshStandardMaterial({ color: 0x9a8970, metalness: 0.58, roughness: 0.42 })
+    );
+    binRim.rotation.x = Math.PI / 2;
+    binRim.position.y = 0.55;
+    dustbin.add(binRim);
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.93, 5), binMat);
+      rib.position.set(Math.cos(angle) * 0.425, 0, Math.sin(angle) * 0.425);
+      dustbin.add(rib);
+    }
+    scene.add(dustbin);
+
     // 4. Warm Party String Lights + Soft Bokeh Background (lightweight for phones)
     const stringGroup = new THREE.Group();
-    const cordMat = new THREE.MeshBasicMaterial({ color: 0x26213d });
+    const cordMat = new THREE.MeshBasicMaterial({ color: 0x16161c });
     const bulbGeo = new THREE.SphereGeometry(0.09, 8, 8);
-    const bulbColors = [0xffd88a, 0xffb88c, 0xffe8a3, 0xd9c2ff];
+    const bulbColors = [0xffd88a, 0xffb88c, 0xffe8a3, 0xf7d7af];
 
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-7.4, 5.2, -5.2),
@@ -220,7 +253,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const bokehCount = isPortrait ? 52 : 75;
     const bokehPos = new Float32Array(bokehCount * 3);
     const bokehCols = new Float32Array(bokehCount * 3);
-    const bp = [new THREE.Color('#f4c97a'), new THREE.Color('#ffba92'), new THREE.Color('#b69cff')];
+    const bp = [new THREE.Color('#f0bd78'), new THREE.Color('#ffba92'), new THREE.Color('#f9dfb1')];
     for (let i = 0; i < bokehCount; i++) {
       const i3 = i * 3;
       bokehPos[i3] = (Math.random() - 0.5) * 18;
@@ -257,16 +290,12 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     topBanner.className =
       'fixed top-5 sm:top-7 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center px-4 max-w-[72vw]';
 
-    const topKicker = document.createElement('p');
-    topKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]';
-    topKicker.textContent = 'Chapter 5 · Cake Distribution';
-
     const topTitle = document.createElement('h1');
     topTitle.className =
-      'font-display text-lg sm:text-2xl font-semibold text-[#f8f6f0] leading-tight mt-0.5';
-    topTitle.textContent = 'Tap each plate to read your notes';
+      'font-display text-lg sm:text-2xl font-semibold text-[#fff2de] leading-tight mt-0.5';
+    topTitle.textContent = 'A slice for everyone.';
 
-    topBanner.append(topKicker, topTitle);
+    topBanner.append(topTitle);
     wrapper.appendChild(topBanner);
 
     // Layer hosting floating projected name-tag buttons above every landed plate
@@ -277,7 +306,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     // Modal overlay for friend notes & hero Happy Birthday card
     const modalBackdrop = document.createElement('div');
     modalBackdrop.className =
-      'fixed inset-0 z-30 bg-[#050816]/70 hidden opacity-0 items-center justify-center px-5 pointer-events-auto';
+      'fixed inset-0 z-30 bg-black/75 hidden opacity-0 items-center justify-center px-5 pointer-events-auto';
     modalBackdrop.setAttribute('role', 'dialog');
     modalBackdrop.setAttribute('aria-modal', 'true');
 
@@ -286,14 +315,14 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
       'glass-card w-full max-w-[356px] sm:max-w-[440px] rounded-3xl px-6 py-7 sm:px-8 sm:py-8 text-center flex flex-col items-center gap-4';
 
     const modalKicker = document.createElement('p');
-    modalKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f4c97a]';
+    modalKicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]';
 
     const modalHeading = document.createElement('h2');
     modalHeading.className =
-      'font-display text-2xl sm:text-3xl font-semibold text-[#f8f6f0] [text-wrap:balance]';
+      'font-display text-2xl sm:text-3xl font-semibold text-[#fff2de] [text-wrap:balance]';
 
     const modalBody = document.createElement('p');
-    modalBody.className = 'text-sm sm:text-base leading-relaxed text-[#e2e6f5] max-w-[34ch]';
+    modalBody.className = 'text-base leading-relaxed text-[#e5e7eb] max-w-[34ch]';
 
     const modalActions = document.createElement('div');
     modalActions.className = 'mt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full';
@@ -301,12 +330,12 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const modalPrimaryBtn = document.createElement('button');
     modalPrimaryBtn.type = 'button';
     modalPrimaryBtn.className =
-      'gold-cta w-full sm:w-auto min-h-[46px] px-7 py-2.5 rounded-full font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
+      'gold-cta w-full sm:w-auto min-h-[46px] px-7 py-2.5 rounded-full font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f0bd78]';
 
     const modalSecondaryBtn = document.createElement('button');
     modalSecondaryBtn.type = 'button';
     modalSecondaryBtn.className =
-      'glass-button-secondary hidden w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-full font-display font-medium text-sm sm:text-base text-[#f8f6f0] hover:border-[#f4c97a]/50 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#c4b5fd]';
+      'glass-button-secondary hidden w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-full font-display font-medium text-sm sm:text-base text-[#fff2de] hover:border-[#f0bd78]/50 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#dfc4af]';
 
     modalActions.append(modalPrimaryBtn, modalSecondaryBtn);
     modalCard.append(modalKicker, modalHeading, modalBody, modalActions);
@@ -315,9 +344,25 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     ctx.overlayHost.appendChild(wrapper);
 
+    const tableGuide = document.createElement('button');
+    tableGuide.type = 'button';
+    tableGuide.className = 'cake-photo-guide absolute right-3 sm:right-8 z-20 pointer-events-auto flex items-center gap-2 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/90 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78] disabled:cursor-default';
+    tableGuide.style.display = 'none';
+    tableGuide.disabled = true;
+    tableGuide.setAttribute('aria-label', 'Read the portraits around the table');
+    const tableGuidePhoto = document.createElement('img');
+    tableGuidePhoto.src = '/people/tammana.PNG';
+    tableGuidePhoto.alt = '';
+    tableGuidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
+    const tableGuideText = document.createElement('span');
+    tableGuideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
+    tableGuideText.textContent = 'Tap each portrait';
+    tableGuide.append(tableGuidePhoto, tableGuideText);
+    wrapper.appendChild(tableGuide);
+
     // 6. Build Plates & Slices (1 per CONFIG.friendsMessages + Hero's bigger golden plate in front)
     const placements = getDistributionPlatePositions(
-      friendsMessages.map((m) => m.name),
+      [...friendsMessages.map((m) => m.name), 'Ajay'],
       friendName,
       isPortrait ? 2.45 : 2.68,
       isPortrait ? 2.45 : 2.55
@@ -326,10 +371,44 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const plateNodes: PlateNode[] = [];
     const hitTargets: ThreeTypes.Object3D[] = [];
     let modalOpen = false;
+    let tableReady = false;
     let activeModalMode: 'friend' | 'hero' | null = null;
+    let activeNoteNode: PlateNode | null = null;
+    const updateTableGuide = () => {
+      if (!tableReady) return;
+      const remaining = plateNodes.filter((plate) => plate.placement.label !== 'Ajay' && !plate.visited).length;
+      tableGuide.disabled = remaining > 0;
+      tableGuideText.textContent = remaining > 0 ? 'Click all slices to read every message' : 'See the flowers';
+      tableGuide.setAttribute('aria-label', remaining > 0 ? 'Click all slices to read every message' : 'Continue to the flowers');
+    };
+
+    const escapeSlice = (node: PlateNode) => {
+      if (node.escaped || node.placement.isHero || !scene) return;
+      node.escaped = true;
+      scene.updateMatrixWorld(true);
+      const slice = new THREE.Group();
+      slice.position.copy(node.group.position);
+      scene.add(slice);
+      scene.updateMatrixWorld(true);
+      node.group.children.slice(2).forEach((piece) => slice.attach(piece));
+      const direction = node.group.position.x < 0 ? -1 : 1;
+      const escapeTl = gsap.timeline({ onComplete: () => { slice.visible = false; } });
+      escapeTl.to(slice.position, {
+        x: node.group.position.x + direction * 2.3,
+        y: 5.4,
+        z: -3.5,
+        duration: 1.15,
+        ease: 'power2.in',
+      });
+      escapeTl.to(slice.rotation, { x: Math.PI * 1.4, y: direction * Math.PI, duration: 1.15 }, 0);
+      escapeTl.to(slice.scale, { x: 0.03, y: 0.03, z: 0.03, duration: 0.7, ease: 'power2.in' }, 0.45);
+      activeTimelines.push(escapeTl);
+    };
 
     const closeModal = () => {
       if (!modalOpen) return;
+      if (activeModalMode === 'friend' && activeNoteNode) escapeSlice(activeNoteNode);
+      activeNoteNode = null;
       modalOpen = false;
       activeModalMode = null;
       gsap.to(modalBackdrop, {
@@ -344,22 +423,24 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     };
 
     const openPlateCard = (node: PlateNode) => {
-      if (destroyed || !node.landed) return;
+      if (destroyed || !tableReady || !node.landed || node.placement.label === 'Ajay') return;
       node.visited = true;
+      updateTableGuide();
 
       if (node.placement.isHero) {
+        activeNoteNode = null;
         activeModalMode = 'hero';
         const savedWish = getBirthdayWish();
         modalKicker.textContent = `Golden Slice · Yours, ${friendName}`;
-        modalHeading.textContent = `Happy Birthday, ${friendName}!`;
+        modalHeading.textContent = `This slice is yours, ${friendName}.`;
         modalBody.textContent = savedWish
           ? `Here is the biggest slice on the table — plus an extra cheer for your wish ("${savedWish}"). Ready for what comes next? — ${myName}`
           : `Here is the biggest slice on the golden plate, saved right in front for you. Cheers to another unforgettable year of friendship! — ${myName}`;
 
-        modalPrimaryBtn.textContent = 'Continue';
-        modalSecondaryBtn.textContent = 'Back to table';
-        modalSecondaryBtn.classList.remove('hidden');
+        modalPrimaryBtn.textContent = 'Close';
+        modalSecondaryBtn.classList.add('hidden');
       } else {
+        activeNoteNode = node;
         activeModalMode = 'friend';
         const entry = friendsMessages[node.placement.messageIndex];
         modalKicker.textContent = `Birthday Note · From ${entry.name}`;
@@ -380,7 +461,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
       gsap.fromTo(
         modalCard,
         { opacity: 0, y: 18, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: 'back.out(1.4)' }
+        { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: 'power2.out' }
       );
       modalPrimaryBtn.focus();
     };
@@ -414,16 +495,28 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
       }
 
       scene!.add(sliceGroup);
-      hitTargets.push(sliceGroup);
+      if (placement.label !== 'Ajay') hitTargets.push(sliceGroup);
 
       // Floating accessible name tag button projected above the plate
       const tagBtn = document.createElement('button');
       tagBtn.type = 'button';
-      tagBtn.textContent = placement.label;
+      const personName = placement.isHero ? friendName : placement.label;
+      const portrait = document.createElement('img');
+      portrait.src = `/people/${personName.toLowerCase()}.PNG`;
+      portrait.alt = '';
+      portrait.className = 'h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover border-2 border-[#f3d4a1] shadow-[0_0_0_4px_rgba(57,32,38,0.8),0_9px_24px_rgba(0,0,0,0.55)]';
+      const nameLabel = document.createElement('span');
+      nameLabel.className = 'rounded-full bg-[#241820]/85 px-2.5 py-0.5 text-[11px] sm:text-xs text-[#fff2de] shadow-lg';
+      nameLabel.textContent = personName;
+      tagBtn.append(portrait, nameLabel);
       tagBtn.setAttribute('aria-label', placement.isHero ? `Open ${placement.label} slice` : `Read note from ${placement.label}`);
-      tagBtn.className = placement.isHero
-        ? 'gold-cta absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto min-h-[40px] px-4 py-1.5 rounded-full font-display font-semibold text-xs sm:text-sm whitespace-nowrap cursor-pointer opacity-0 transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]'
-        : 'glass-button-secondary absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto min-h-[38px] px-3.5 py-1 rounded-full font-display font-medium text-xs sm:text-sm text-[#f8f6f0] hover:border-[#f4c97a]/70 whitespace-nowrap cursor-pointer opacity-0 transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4b5fd]';
+      if (placement.label === 'Ajay') {
+        tagBtn.setAttribute('aria-label', 'Ajay’s cake slice');
+        tagBtn.tabIndex = -1;
+        tagBtn.style.pointerEvents = 'none';
+      }
+      tagBtn.className =
+        'seated-portrait absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto flex flex-col items-center gap-1 border-0 bg-transparent p-1 font-display cursor-pointer opacity-0 transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
 
       tagsLayer.appendChild(tagBtn);
 
@@ -433,6 +526,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
         tagBtn,
         landed: false,
         visited: false,
+        escaped: false,
       };
       plateNodes.push(node);
 
@@ -507,9 +601,76 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
       );
     });
 
+    const ajayNode = plateNodes.find((node) => node.placement.label === 'Ajay')!;
+    let fallingCake: ThreeTypes.Group | null = null;
+    const fall = { t: 0 };
     masterTl.call(() => {
-      ctx.setPhase('ready');
+      topTitle.textContent = 'I know something is wrong...';
+    }, undefined, 2.22);
+    masterTl.call(() => {
+      topTitle.textContent = 'Wait, wait...';
+    }, undefined, 2.66);
+    masterTl.call(() => {
+      topTitle.textContent = "Ajay's slice is slipping!";
+      if (!scene) return;
+      scene.updateMatrixWorld(true);
+      fallingCake = new THREE.Group();
+      fallingCake.position.copy(ajayNode.group.position);
+      scene.add(fallingCake);
+      scene.updateMatrixWorld(true);
+      ajayNode.group.children.slice(2).forEach((piece) => fallingCake!.attach(piece));
+      gsap.to(ajayNode.tagBtn, { opacity: 0, duration: 0.22 });
+    }, undefined, 3.02);
+    masterTl.to(fall, {
+      t: 1,
+      duration: 0.56,
+      ease: 'power2.in',
+      onUpdate: () => {
+        if (!fallingCake) return;
+        const t = fall.t;
+        fallingCake.position.set(
+          ajayNode.placement.x + (binX - ajayNode.placement.x) * t,
+          0.01 + Math.sin(t * Math.PI) * 0.38 + (binY + 0.12 - 0.01) * t * t,
+          ajayNode.placement.z + (binZ - ajayNode.placement.z) * t
+        );
+        fallingCake.rotation.set(t * 2.1, t * 0.7, t * 1.35);
+      },
+    }, 3.08);
+    masterTl.call(() => {
+      topTitle.textContent = "Ajay's slice landed in the dustbin.";
+      ajayNode.tagBtn.style.display = 'none';
+      if (fallingCake) gsap.to(fallingCake.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.16 });
+      gsap.to(ajayNode.group.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.22 });
+    }, undefined, 3.66);
+    masterTl.to(dustbin.scale, { x: 1.08, y: 0.96, z: 1.08, duration: 0.1, yoyo: true, repeat: 1 }, 3.66);
+
+    const tightenedPlacements = getDistributionPlatePositions(
+      friendsMessages.map((message) => message.name),
+      friendName,
+      isPortrait ? 2.45 : 2.68,
+      isPortrait ? 2.45 : 2.55
+    );
+    plateNodes.forEach((node) => {
+      if (node.placement.label === 'Ajay' || node.placement.isHero) return;
+      const destination = tightenedPlacements.find((placement) => placement.label === node.placement.label);
+      if (!destination) return;
+      masterTl.to(node.group.position, {
+        x: destination.x,
+        z: destination.z,
+        duration: 0.48,
+        ease: 'power2.inOut',
+      }, 3.82);
     });
+    masterTl.call(() => {
+      if (fallingCake) fallingCake.visible = false;
+      ajayNode.group.visible = false;
+      ajayNode.landed = false;
+      tableReady = true;
+      topTitle.textContent = 'Click all slices to read every message';
+      tableGuide.style.display = 'flex';
+      updateTableGuide();
+      ctx.setPhase('ready');
+    }, undefined, 4.34);
     activeTimelines.push(masterTl);
 
     // 8. Direct 3D Raycasting on Plate Meshes (tapping a 3D plate opens the exact same card as its tag!)
@@ -546,13 +707,13 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     };
 
     const onPrimaryModalClick = () => {
-      if (activeModalMode === 'hero') {
-        modalPrimaryBtn.disabled = true;
-        closeModal();
-        ctx.nextChapter();
-      } else {
-        closeModal();
-      }
+      closeModal();
+    };
+
+    const onTableGuideClick = () => {
+      if (tableGuide.disabled || modalOpen) return;
+      tableGuide.disabled = true;
+      ctx.nextChapter();
     };
 
     const onSecondaryModalClick = () => {
@@ -573,6 +734,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     window.addEventListener('pointerup', onCanvasTap);
     modalPrimaryBtn.addEventListener('click', onPrimaryModalClick);
+    tableGuide.addEventListener('click', onTableGuideClick);
     modalSecondaryBtn.addEventListener('click', onSecondaryModalClick);
     modalBackdrop.addEventListener('click', onBackdropClick);
     window.addEventListener('keydown', onKeyDown);
@@ -580,6 +742,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     cleanupListeners.push(
       () => window.removeEventListener('pointerup', onCanvasTap),
       () => modalPrimaryBtn.removeEventListener('click', onPrimaryModalClick),
+      () => tableGuide.removeEventListener('click', onTableGuideClick),
       () => modalSecondaryBtn.removeEventListener('click', onSecondaryModalClick),
       () => modalBackdrop.removeEventListener('click', onBackdropClick),
       () => window.removeEventListener('keydown', onKeyDown)
@@ -607,11 +770,11 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
           }
 
           // Project 3D anchor just above each slice into 2D screen coordinates for the floating tag
-          const anchorY = node.placement.isHero ? 1.15 : 0.92;
+          const anchorY = node.placement.isHero ? 1.18 : 1.08;
           projVec.set(
-            node.group.position.x,
+            node.group.position.x * (node.landed ? 1.48 : 1),
             node.group.position.y + anchorY,
-            node.group.position.z
+            node.group.position.z * (node.landed ? 1.48 : 1)
           );
           projVec.project(camera);
 
@@ -619,12 +782,23 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
           const screenY = (-projVec.y * 0.5 + 0.5) * ch;
 
           // Clamp gently inside viewport padding so edge friend tags never clip on narrow 390px phones
-          const padX = node.placement.isHero ? 68 : 44;
+          const padX = 42;
           const clampedX = Math.max(padX, Math.min(cw - padX, screenX));
           const clampedY = Math.max(88, Math.min(ch - 76, screenY));
 
-          node.tagBtn.style.left = `${clampedX}px`;
-          node.tagBtn.style.top = `${clampedY}px`;
+          if (cw <= 540) {
+            const mobileSeats = [
+              [0.19, 0.28], [0.16, 0.43], [0.19, 0.58],
+              [0.81, 0.28], [0.84, 0.43], [0.81, 0.58],
+              [0.5, 0.73],
+            ];
+            const [seatX, seatY] = mobileSeats[i];
+            node.tagBtn.style.left = `${seatX * cw}px`;
+            node.tagBtn.style.top = `${seatY * ch}px`;
+          } else {
+            node.tagBtn.style.left = `${clampedX}px`;
+            node.tagBtn.style.top = `${clampedY}px`;
+          }
         }
 
         managed.renderer.render(scene, camera);

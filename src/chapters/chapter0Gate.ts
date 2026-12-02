@@ -1,10 +1,8 @@
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
-import { getParticleBudget } from '../engine/chapterLogic';
+import { createDaySky } from '../engine/daySky';
 import {
-  createDeepSpaceStars,
   createLoopController,
   createManagedRenderer,
-  createStarSpriteTexture,
   disposeThreeScene,
   type LoopController,
   type ManagedRenderer,
@@ -13,146 +11,117 @@ import type * as ThreeTypes from 'three';
 
 /**
  * Chapter 0 — GATE
- * Dark deep-space welcome screen with subtle twinkling starfield, orbital rings,
- * and a "Tap to begin" button that starts music and advances to Chapter 1.
+ * A quiet title screen with a subtle starfield and one action.
  */
 export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
   let managed: ManagedRenderer | null = null;
   let scene: ThreeTypes.Scene | null = null;
   let loop: LoopController | null = null;
-  let spriteTexture: ThreeTypes.CanvasTexture | null = null;
+  let skyTextures: ThreeTypes.Texture[] = [];
   let introTl: ReturnType<typeof ctx.libs.gsap.timeline> | null = null;
   let startBtn: HTMLButtonElement | null = null;
   let onBeginClick: (() => void) | null = null;
 
   const init = () => {
     const { THREE, gsap } = ctx.libs;
-    const { friendName, myName } = ctx.config;
+    const { friendName } = ctx.config;
 
-    // 1. Three.js ambient deep-space starfield + soft golden orbital halo
+    // 1. Begin beneath the cloudy daytime sky before the evening journey.
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050816, 0.018);
 
     const width = ctx.canvasHost.clientWidth || window.innerWidth;
     const height = ctx.canvasHost.clientHeight || window.innerHeight;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 120);
     camera.position.set(0, 0, 14);
     managed.resize(camera);
 
-    const budget = getParticleBudget(width);
-    spriteTexture = createStarSpriteTexture(THREE);
-    const stars = createDeepSpaceStars(
-      THREE,
-      budget.gateStars,
-      { x: 34, y: 28, z: 26 },
-      spriteTexture,
-      0.26
-    );
-    scene.add(stars);
-
-    // Subtle luminous orbital ring behind the gate card
-    const ringGroup = new THREE.Group();
-    const outerRingGeo = new THREE.TorusGeometry(4.8, 0.018, 12, 84);
-    const outerRingMat = new THREE.MeshBasicMaterial({
-      color: 0xf4c97a,
-      transparent: true,
-      opacity: 0.24,
-    });
-    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
-    outerRing.rotation.x = Math.PI * 0.36;
-    outerRing.rotation.y = Math.PI * 0.14;
-    ringGroup.add(outerRing);
-
-    const innerRingGeo = new THREE.TorusGeometry(3.5, 0.014, 12, 72);
-    const innerRingMat = new THREE.MeshBasicMaterial({
-      color: 0x9b82ff,
-      transparent: true,
-      opacity: 0.28,
-    });
-    const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
-    innerRing.rotation.x = -Math.PI * 0.32;
-    innerRing.rotation.y = -Math.PI * 0.22;
-    ringGroup.add(innerRing);
-
-    scene.add(ringGroup);
+    const daySky = createDaySky(THREE);
+    skyTextures = daySky.textures;
+    scene.add(daySky.group);
 
     loop = createLoopController(
       managed.renderer,
-      (delta, elapsed) => {
+      (_delta, elapsed) => {
         if (!scene || !managed) return;
-        stars.rotation.y += delta * 0.028;
-        stars.rotation.x = Math.sin(elapsed * 0.18) * 0.06;
-        ringGroup.rotation.z += delta * 0.06;
-        ringGroup.rotation.y = Math.sin(elapsed * 0.25) * 0.18;
+        daySky.update(prefersReduced ? 0 : elapsed);
         managed.renderer.render(scene, camera);
       },
       managed.isSoftwareGl
     );
     loop.start();
 
-    // 2. Semantic DOM Overlay (centered, thumb-friendly mobile-first glass card)
+    // 2. An open, typographic invitation over the clouds.
     const wrapper = document.createElement('section');
     wrapper.className =
-      'w-full h-full flex items-center justify-center px-5 pb-16 pt-16 pointer-events-none';
-    wrapper.setAttribute('aria-label', 'Welcome Gate');
+      'gate-stage w-full h-full flex items-center justify-center px-6 pb-20 pt-16 pointer-events-none';
+    wrapper.setAttribute('aria-label', 'A personal invitation');
 
-    const card = document.createElement('div');
-    card.className =
-      'glass-card pointer-events-auto w-full max-w-[350px] sm:max-w-[440px] rounded-3xl px-6 py-8 sm:px-9 sm:py-10 text-center flex flex-col items-center gap-5';
-
-    const kicker = document.createElement('p');
-    kicker.className = 'text-xs sm:text-sm font-semibold tracking-wide text-[#c4b5fd]/90';
-    kicker.textContent = `For ${friendName} · From ${myName}`;
+    const content = document.createElement('div');
+    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center';
 
     const heading = document.createElement('h1');
-    heading.className =
-      'font-display text-3xl sm:text-4xl font-semibold leading-tight text-[#f8f6f0] [text-wrap:balance]';
-    heading.textContent = `Happy Birthday, ${friendName}`;
-
-    const lead = document.createElement('p');
-    lead.className = 'text-sm sm:text-base leading-relaxed text-[#d4d8ee] max-w-[30ch]';
-    lead.textContent =
-      'We put together a small trip through deep space to celebrate another orbit of your friendship.';
+    heading.className = 'gate-heading';
+    heading.textContent = `${friendName}, this one's for you.`;
 
     startBtn = document.createElement('button');
     startBtn.type = 'button';
-    startBtn.className =
-      'gold-cta mt-2 min-h-[50px] px-8 py-3 rounded-full font-display font-semibold text-base tracking-wide whitespace-nowrap shrink-0 cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f4c97a]';
-    startBtn.textContent = 'Tap to begin';
+    startBtn.className = 'gate-guide-button cake-photo-guide fixed right-3 sm:right-8 z-20 pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/95 p-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    startBtn.setAttribute('aria-label', 'Begin the birthday journey');
+    const guidePhoto = document.createElement('img');
+    guidePhoto.src = '/people/tammana.PNG';
+    guidePhoto.alt = '';
+    guidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
+    const guideText = document.createElement('span');
+    guideText.className = 'font-display text-sm leading-snug text-[#fff2de]';
+    guideText.textContent = prefersReduced
+      ? 'Tap me to begin'
+      : "I'm your mate today. Watch me for updates, and tap me when I'm ready to take you forward.";
+    startBtn.append(guidePhoto, guideText);
 
-    const soundHint = document.createElement('p');
-    soundHint.className = 'text-xs text-[#9fa7c9]';
-    soundHint.textContent = 'Sound starts on tap · Best enjoyed with volume up';
-
-    card.append(kicker, heading, lead, startBtn, soundHint);
-    wrapper.appendChild(card);
+    content.append(heading);
+    wrapper.appendChild(content);
+    wrapper.appendChild(startBtn);
     ctx.overlayHost.appendChild(wrapper);
 
-    // 3. GSAP smooth entrance
-    introTl = gsap.timeline();
-    introTl
-      .fromTo(
-        card,
-        { opacity: 0, y: 22, scale: 0.96 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: 'power3.out' }
-      )
-      .fromTo(
-        [kicker, heading, lead, startBtn, soundHint],
-        { opacity: 0, y: 12 },
-        { opacity: 1, y: 0, duration: 0.55, stagger: 0.08, ease: 'power2.out' },
-        '-=0.45'
-      );
+    if (!prefersReduced) {
+      startBtn.disabled = true;
+      gsap.set(content, { opacity: 0 });
+      const guideBounds = startBtn.getBoundingClientRect();
+      const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
+      const centerOffsetY = window.innerHeight / 2 - (guideBounds.top + guideBounds.height / 2);
+      gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1.12 });
+      introTl = gsap.timeline();
+      introTl
+        .to({}, { duration: 2.7 })
+        .call(() => { guideText.textContent = "I'm moving to my corner now."; })
+        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.2, ease: 'power3.inOut' }, '+=0.45')
+        .call(() => {
+          guideText.textContent = 'Tap me to begin';
+          startBtn!.disabled = false;
+          ctx.setPhase('ready');
+        })
+        .to(content, { opacity: 1, duration: 0.7, ease: 'power2.out' }, '-=0.25');
+      ctx.setPhase('guide');
+    } else {
+      ctx.setPhase('ready');
+    }
 
     onBeginClick = () => {
       if (!startBtn) return;
       startBtn.disabled = true;
       ctx.audio.start();
-      gsap.to(card, {
-        scale: 1.03,
-        opacity: 0,
-        duration: 0.35,
+      gsap.to(camera.position, {
+        z: 7.5,
+        duration: prefersReduced ? 0 : 0.5,
         ease: 'power2.in',
+      });
+      gsap.to(content, {
+        opacity: 0,
+        scale: 1.06,
+        duration: prefersReduced ? 0 : 0.45,
+        ease: 'power2.inOut',
         onComplete: () => {
           ctx.nextChapter();
         },
@@ -160,7 +129,6 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     };
 
     startBtn.addEventListener('click', onBeginClick);
-    ctx.setPhase('ready');
   };
 
   const destroy = () => {
@@ -177,9 +145,9 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     }
     if (managed && scene) {
       managed.cleanupResize();
-      disposeThreeScene(scene, managed.renderer, spriteTexture ? [spriteTexture] : []);
+      disposeThreeScene(scene, managed.renderer, skyTextures);
     }
-    spriteTexture = null;
+    skyTextures = [];
     scene = null;
     managed = null;
     startBtn = null;

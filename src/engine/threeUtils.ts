@@ -54,7 +54,7 @@ export function createManagedRenderer(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.setPixelRatio(capPixelRatio(window.devicePixelRatio || 1, isSoftwareGl));
-  renderer.setClearColor(0x050816, 0);
+  renderer.setClearColor(0x000000, 0);
 
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
@@ -142,12 +142,12 @@ export function createLoopController(
           timerId = window.setTimeout(poll, 5);
         } else {
           if (sync) gl.deleteSync(sync);
-          timerId = window.setTimeout(cb, 80);
+          timerId = window.setTimeout(cb, 16);
         }
       };
       timerId = window.setTimeout(poll, 5);
     } else {
-      timerId = window.setTimeout(cb, 80);
+      timerId = window.setTimeout(cb, 16);
     }
   };
 
@@ -204,9 +204,9 @@ export function createStarSpriteTexture(THREE: ThreeModule): ThreeTypes.CanvasTe
   const half = size / 2;
   const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
   grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.22, 'rgba(255, 249, 232, 0.92)');
-  grad.addColorStop(0.5, 'rgba(218, 200, 255, 0.36)');
-  grad.addColorStop(1, 'rgba(13, 19, 48, 0)');
+  grad.addColorStop(0.22, 'rgba(226, 232, 240, 0.94)');
+  grad.addColorStop(0.5, 'rgba(192, 202, 220, 0.36)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -231,11 +231,11 @@ export function createDeepSpaceStars(
   const colors = new Float32Array(count * 3);
 
   const palette = [
-    new THREE.Color('#fff9ec'), // bright warm white
-    new THREE.Color('#f4c97a'), // soft gold
-    new THREE.Color('#c4b5fd'), // lavender violet
-    new THREE.Color('#8b6eff'), // deep cosmic violet
-    new THREE.Color('#ffe6b0'), // pale champagne gold
+    new THREE.Color('#fff2de'),
+    new THREE.Color('#f0bd78'),
+    new THREE.Color('#eaa583'),
+    new THREE.Color('#f9dfb1'),
+    new THREE.Color('#d99b76'),
   ];
 
   for (let i = 0; i < count; i++) {
@@ -269,6 +269,45 @@ export function createDeepSpaceStars(
   return new THREE.Points(geometry, material);
 }
 
+/** A few irregular, distant rocks that frame the stars without filling the center. */
+export function createAsteroidField(THREE: ThreeModule, aspect: number): ThreeTypes.Group {
+  const field = new THREE.Group();
+  const placements = [
+    [-0.78, 0.62, 0.58], [-0.91, -0.34, 0.38], [0.81, 0.48, 0.46],
+    [0.66, -0.62, 0.52], [-0.52, -0.78, 0.3], [0.94, 0.06, 0.24],
+    [-0.72, 0.02, 0.2],
+  ];
+  const count = aspect < 0.8 ? 5 : placements.length;
+  for (let i = 0; i < count; i++) {
+    const [nx, ny, radius] = placements[i];
+    const geometry = new THREE.IcosahedronGeometry(radius, 1);
+    const positions = geometry.attributes.position;
+    for (let j = 0; j < positions.count; j++) {
+      const x = positions.getX(j);
+      const y = positions.getY(j);
+      const z = positions.getZ(j);
+      const variation = 1 + 0.13 * Math.sin(x * 19 + y * 11 + i * 3.7)
+        + 0.07 * Math.sin(z * 23 - y * 13 + i);
+      positions.setXYZ(j, x * variation, y * variation, z * variation);
+    }
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshStandardMaterial({
+      color: i % 2 === 0 ? 0x8a6552 : 0x65504b,
+      roughness: 1,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.76,
+    });
+    const rock = new THREE.Mesh(geometry, material);
+    rock.position.set(nx * 12 * aspect, ny * 8, -11 - i * 1.6);
+    rock.rotation.set(i * 0.7, i * 1.1, i * 0.4);
+    rock.userData.baseY = rock.position.y;
+    rock.userData.phase = i * 1.4;
+    field.add(rock);
+  }
+  return field;
+}
+
 /**
  * Samples a friend's name rendered on an offscreen 2D canvas into crisp 3D star coordinates.
  */
@@ -295,11 +334,11 @@ export function sampleNameTo3DPoints(
 
   // Auto-fit font size for both short ("Alex") and longer names
   let fontSize = 188;
-  ctx.font = `700 ${fontSize}px "Fredoka", "Nunito", system-ui, sans-serif`;
+  ctx.font = `400 ${fontSize}px "Matcha Style", "Nunito", sans-serif`;
   const measured = ctx.measureText(cleanText).width;
   if (measured > width * 0.84) {
     fontSize = Math.max(68, Math.floor((fontSize * (width * 0.84)) / measured));
-    ctx.font = `700 ${fontSize}px "Fredoka", "Nunito", system-ui, sans-serif`;
+    ctx.font = `400 ${fontSize}px "Matcha Style", "Nunito", sans-serif`;
   }
 
   ctx.fillText(cleanText, width / 2, height / 2);
