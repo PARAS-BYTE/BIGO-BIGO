@@ -1149,7 +1149,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const launchWishLantern = () => {
       if (lanternLaunched || destroyed) return;
       lanternLaunched = true;
-      releaseBtn.disabled = true;
       finalGuideText.textContent = 'Watch the lantern rise';
       finalBtn.setAttribute('aria-label', 'Wait for the lantern to rise');
       playChime(587.33, 0.7, 0.06);
