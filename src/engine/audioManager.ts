@@ -1,36 +1,55 @@
+import * as Tone from 'tone';
 import type { GsapLike } from '../lib/cdnLibs';
 
 export type SfxType =
   | 'click'
+  | 'key'
+  | 'send'
+  | 'sweep'
+  | 'finish'
   | 'warp'
   | 'lights'
-  | 'sparkle'
+  | 'cakeDrop'
+  | 'candleOut'
+  | 'knifeSlice'
+  | 'sliceDrop'
+  | 'plateLand'
+  | 'dustbinDrop'
+  | 'dustbinSlip'
+  | 'sliceEscape'
   | 'pop'
-  | 'envelope'
-  | 'key';
+  | 'sparkle'
+  | 'bloom'
+  | 'lantern'
+  | 'polaroid'
+  | 'finale'
+  | 'envelope';
 
 export interface AudioState {
   started: boolean;
   muted: boolean;
-  source: 'url' | 'synth' | 'idle';
+  source: 'tone' | 'idle';
 }
 
 type AudioListener = (state: AudioState) => void;
 
 /**
- * Manages background music cleanly:
- * - If CONFIG.musicUrl is provided, streams and loops that audio file with smooth volume fade.
- * - If CONFIG.musicUrl is empty, plays a gentle procedural Web Audio space-chime ambient pad
- *   so the user still gets warm, muteable cosmic audio on tap.
+ * Manages expressive, event-driven sound effects powered by Tone.js.
+ * Intentionally plays NO continuous looping background tune — only crisp,
+ * layered acoustic and cosmic sound effects triggered by animations and clicks.
  */
 export class AudioManager {
-  private musicUrl: string;
-  private audioEl: HTMLAudioElement | null = null;
-  private audioCtx: AudioContext | null = null;
-  private sfxCtx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private chimeTimer: number | null = null;
-  private gsap: GsapLike | null = null;
+  private toneReady = false;
+  private busReady = false;
+  private reverb: Tone.Reverb | null = null;
+  private delay: Tone.FeedbackDelay | null = null;
+  private bellSynth: Tone.PolySynth | null = null;
+  private chimeSynth: Tone.Synth | null = null;
+  private membraneSynth: Tone.MembraneSynth | null = null;
+  private metalSynth: Tone.MetalSynth | null = null;
+  private noiseSynth: Tone.NoiseSynth | null = null;
+  private lastKeyAt = 0;
+
   private state: AudioState = {
     started: false,
     muted: false,
@@ -38,12 +57,12 @@ export class AudioManager {
   };
   private listeners = new Set<AudioListener>();
 
-  constructor(musicUrl: string) {
-    this.musicUrl = musicUrl.trim();
+  constructor(_musicUrl?: string) {
+    // Keep constructor signature compatible with existing callers; no continuous music loop.
   }
 
-  setGsap(gsap: GsapLike): void {
-    this.gsap = gsap;
+  setGsap(_gsap: GsapLike): void {
+    // Kept for API compatibility.
   }
 
   getState(): AudioState {
@@ -63,260 +82,283 @@ export class AudioManager {
     this.listeners.forEach((fn) => fn(snapshot));
   }
 
+  private ensureToneBus(): void {
+    if (this.busReady) return;
+    this.busReady = true;
+
+    const compressor = new Tone.Compressor({
+      threshold: -16,
+      ratio: 3.5,
+      attack: 0.01,
+      release: 0.15,
+    }).toDestination();
+
+    this.reverb = new Tone.Reverb({ decay: 2.2, wet: 0.34 }).connect(compressor);
+    this.delay = new Tone.FeedbackDelay({ delayTime: '8n', feedback: 0.18, wet: 0.16 }).connect(
+      this.reverb
+    );
+
+    this.bellSynth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.012, decay: 0.38, sustain: 0.08, release: 0.9 },
+      volume: -10,
+    }).connect(this.delay);
+
+    this.chimeSynth = new Tone.Synth({
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.008, decay: 0.25, sustain: 0.04, release: 0.45 },
+      volume: -9,
+    }).connect(this.reverb);
+
+    this.membraneSynth = new Tone.MembraneSynth({
+      pitchDecay: 0.045,
+      octaves: 4,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.003, decay: 0.28, sustain: 0.01, release: 0.25 },
+      volume: -6,
+    }).connect(compressor);
+
+    this.metalSynth = new Tone.MetalSynth({
+      envelope: { attack: 0.002, decay: 0.18, release: 0.12 },
+      harmonicity: 5.1,
+      modulationIndex: 28,
+      resonance: 3400,
+      octaves: 1.2,
+      volume: -20,
+    }).connect(this.reverb);
+
+    this.noiseSynth = new Tone.NoiseSynth({
+      noise: { type: 'pink' },
+      envelope: { attack: 0.006, decay: 0.22, sustain: 0 },
+      volume: -14,
+    }).connect(this.reverb);
+  }
+
   /**
-   * Called on user interaction (e.g. Chapter 0 "Tap to begin").
+   * Unlocks the Tone.js AudioContext on first user gesture (no continuous tune).
    */
   start(): void {
-    if (this.state.started) {
-      if (this.audioEl && this.audioEl.paused && !this.state.muted) {
-        this.audioEl.play().catch(() => {});
-      }
-      if (this.audioCtx && this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume().catch(() => {});
-      }
-      return;
-    }
-
-    if (this.musicUrl) {
-      this.startUrlAudio();
-    } else {
-      this.startAmbientSynth();
-    }
-  }
-
-  private startUrlAudio(): void {
     try {
-      const el = new Audio(this.musicUrl);
-      el.loop = true;
-      el.preload = 'auto';
-      el.volume = 0;
-      el.muted = this.state.muted;
-      this.audioEl = el;
-      this.state = { ...this.state, started: true, source: 'url' };
-      this.emit();
-
-      el.play()
-        .then(() => {
-          if (this.gsap && !this.state.muted) {
-            this.gsap.to(el, { volume: 0.45, duration: 1.4, ease: 'power2.out' });
-          } else {
-            el.volume = this.state.muted ? 0 : 0.45;
-          }
-        })
-        .catch(() => {
-          // Autoplay or network blocked; fall back gracefully without crashing
-        });
-    } catch {
-      // Ignore audio creation errors on restricted devices
-    }
-  }
-
-  private startAmbientSynth(): void {
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const ctx = new AudioCtx();
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(this.state.muted ? 0 : 0.06, ctx.currentTime);
-      master.connect(ctx.destination);
-
-      this.audioCtx = ctx;
-      this.masterGain = master;
-      this.state = { ...this.state, started: true, source: 'synth' };
-      this.emit();
-
-      // Warm friendly major-pentatonic cosmic chime notes (C4, E4, G4, A4, B4, D5, E5)
-      const notes = [261.63, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25];
-      let step = 0;
-
-      const triggerChime = () => {
-        if (!this.audioCtx || !this.masterGain) return;
-        if (this.state.muted || this.audioCtx.state === 'suspended') return;
-
-        const now = this.audioCtx.currentTime;
-        const freq = notes[step % notes.length];
-        step += 1 + (step % 2);
-
-        const osc = this.audioCtx.createOscillator();
-        const env = this.audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(0.42, now + 0.18);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
-
-        osc.connect(env);
-        env.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 2.7);
-      };
-
-      if (ctx.state === 'suspended') {
-        ctx.resume().then(triggerChime).catch(() => {});
-      } else {
-        triggerChime();
+      this.ensureToneBus();
+      if (!this.toneReady) {
+        this.toneReady = true;
+        void Tone.start().catch(() => {});
+      } else if (Tone.getContext().state === 'suspended') {
+        void Tone.getContext().resume().catch(() => {});
       }
-
-      this.chimeTimer = window.setInterval(triggerChime, 2100);
+      if (!this.state.started) {
+        this.state = { ...this.state, started: true, source: 'tone' };
+        this.emit();
+      }
     } catch {
-      // Silently handle devices where Web Audio is unavailable
+      // Ignore audio errors on restricted devices
     }
   }
 
   toggleMute(): void {
     const nextMuted = !this.state.muted;
     this.state = { ...this.state, muted: nextMuted };
-
-    if (this.audioEl) {
-      this.audioEl.muted = nextMuted;
-      if (!nextMuted && this.state.started) {
-        this.audioEl.volume = 0.45;
-        if (this.audioEl.paused) {
-          this.audioEl.play().catch(() => {});
-        }
-      }
+    try {
+      Tone.getDestination().mute = nextMuted;
+    } catch {
+      // Ignore if destination is unavailable
     }
-
-    if (this.audioCtx && this.masterGain) {
-      const now = this.audioCtx.currentTime;
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(nextMuted ? 0 : 0.06, now, 0.08);
-      if (!nextMuted && this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume().catch(() => {});
-      }
-    }
-
     this.emit();
   }
 
   /**
-   * Plays a crisp procedural Web Audio sound effect (never throws on restricted devices).
+   * Plays an expressive, layered Tone.js sound effect.
+   * `index` optionally modulates pitch for sequential items (flowers, plates, candles).
    */
-  playSfx(type: SfxType): void {
+  playSfx(type: SfxType, index = 0): void {
     if (this.state.muted) return;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-
-      if (!this.sfxCtx) {
-        this.sfxCtx = new AudioCtx();
+      this.ensureToneBus();
+      if (Tone.getContext().state === 'suspended') {
+        void Tone.getContext().resume().catch(() => {});
       }
-      const ctx = this.sfxCtx;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-
-      const now = ctx.currentTime;
-
-      const playTone = (
-        freqStart: number,
-        freqEnd: number,
-        duration: number,
-        gainPeak: number,
-        oscType: OscillatorType = 'sine',
-        delay = 0
-      ) => {
-        const t0 = now + delay;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = oscType;
-        osc.frequency.setValueAtTime(freqStart, t0);
-        if (freqEnd !== freqStart) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
-        }
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.02, duration * 0.25));
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + duration + 0.02);
-      };
-
-      const playFilteredNoise = (
-        duration: number,
-        freqStart: number,
-        freqMid: number,
-        freqEnd: number,
-        gainPeak: number
-      ) => {
-        const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < sampleCount; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.setValueAtTime(1.6, now);
-        filter.frequency.setValueAtTime(freqStart, now);
-        filter.frequency.exponentialRampToValueAtTime(freqMid, now + duration * 0.45);
-        filter.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(gainPeak, now + duration * 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + duration + 0.02);
-      };
+      const now = Tone.now();
 
       switch (type) {
-        case 'click':
-          playTone(760, 1180, 0.085, 0.09, 'sine', 0);
-          playTone(1520, 1760, 0.06, 0.035, 'triangle', 0.012);
+        case 'click': {
+          this.chimeSynth?.triggerAttackRelease('E6', 0.06, now, 0.45);
+          this.membraneSynth?.triggerAttackRelease('C3', 0.04, now, 0.2);
           break;
+        }
 
-        case 'key':
-          playTone(980, 740, 0.025, 0.025, 'triangle', 0);
+        case 'key': {
+          if (now - this.lastKeyAt < 0.055) return;
+          this.lastKeyAt = now;
+          this.chimeSynth?.triggerAttackRelease('C6', 0.025, now, 0.14);
           break;
+        }
 
-        case 'warp':
-          playFilteredNoise(1.05, 180, 1450, 260, 0.085);
-          playTone(220, 440, 0.55, 0.055, 'sine', 0.05);
-          playTone(523.25, 659.25, 0.75, 0.045, 'triangle', 0.22);
-          playTone(783.99, 1046.5, 0.65, 0.04, 'sine', 0.36);
+        case 'send': {
+          this.chimeSynth?.triggerAttackRelease('G5', 0.07, now, 0.45);
+          this.chimeSynth?.triggerAttackRelease('C6', 0.12, now + 0.055, 0.5);
           break;
+        }
 
-        case 'lights':
-          playTone(329.63, 329.63, 0.25, 0.075, 'triangle', 0);
-          playTone(415.3, 415.3, 0.25, 0.075, 'triangle', 0.06);
-          playTone(493.88, 493.88, 0.3, 0.08, 'sine', 0.12);
-          playTone(659.25, 659.25, 0.48, 0.095, 'sine', 0.18);
+        case 'sweep': {
+          this.noiseSynth?.triggerAttackRelease(0.32, now, 0.25);
+          this.bellSynth?.triggerAttackRelease(['E5', 'B5'], 0.35, now + 0.04, 0.22);
           break;
+        }
 
-        case 'sparkle':
-          playTone(1046.5, 1046.5, 0.32, 0.06, 'sine', 0);
-          playTone(1318.5, 1318.5, 0.34, 0.055, 'sine', 0.065);
-          playTone(1567.98, 1567.98, 0.38, 0.055, 'sine', 0.13);
-          playTone(1975.53, 1975.53, 0.45, 0.05, 'triangle', 0.19);
+        case 'finish': {
+          this.bellSynth?.triggerAttackRelease(['C5', 'E5', 'G5', 'D6'], 0.65, now, 0.45);
           break;
+        }
 
-        case 'pop':
-          playTone(190, 62, 0.12, 0.14, 'sine', 0);
-          playFilteredNoise(0.14, 900, 2200, 700, 0.09);
-          playTone(587.33, 880, 0.28, 0.06, 'triangle', 0.05);
-          playTone(1174.66, 1567.98, 0.34, 0.05, 'sine', 0.11);
+        case 'warp': {
+          // Space-travel dissolve whoosh + sub bass swell + starlight chord
+          this.membraneSynth?.triggerAttackRelease('C2', 0.55, now, 0.55);
+          this.noiseSynth?.triggerAttackRelease(0.9, now + 0.04, 0.42);
+          this.bellSynth?.triggerAttackRelease(['G4', 'D5', 'A5'], 0.9, now + 0.18, 0.35);
+          this.bellSynth?.triggerAttackRelease(['E5', 'B5'], 0.75, now + 0.42, 0.28);
           break;
+        }
 
-        case 'envelope':
-          playFilteredNoise(0.24, 500, 1300, 420, 0.06);
-          playTone(523.25, 659.25, 0.32, 0.065, 'sine', 0.06);
-          playTone(783.99, 1046.5, 0.42, 0.055, 'triangle', 0.14);
+        case 'lights': {
+          // Warm chandelier click + rising golden chord
+          this.metalSynth?.triggerAttackRelease('C6', 0.04, now, 0.28);
+          this.bellSynth?.triggerAttackRelease(['E4', 'G#4', 'B4', 'E5'], 0.65, now + 0.03, 0.52);
           break;
+        }
+
+        case 'cakeDrop': {
+          // Deep 3D cake landing on stand: cushioned bass thud + frosting puff + porcelain ring
+          this.membraneSynth?.triggerAttackRelease('G1', 0.32, now, 0.92);
+          this.membraneSynth?.triggerAttackRelease('C2', 0.18, now + 0.04, 0.45);
+          this.noiseSynth?.triggerAttackRelease(0.12, now + 0.01, 0.35);
+          this.metalSynth?.triggerAttackRelease('A5', 0.09, now + 0.02, 0.22);
+          break;
+        }
+
+        case 'candleOut': {
+          // Delicate puff of air + tiny ember sizzle
+          this.noiseSynth?.triggerAttackRelease(0.11, now, 0.32);
+          this.chimeSynth?.triggerAttackRelease('A5', 0.06, now + 0.03, 0.14);
+          break;
+        }
+
+        case 'knifeSlice': {
+          // Metallic blade glide + textured cake crumb shear + plate tap
+          this.metalSynth?.triggerAttackRelease('E6', 0.14, now, 0.35);
+          this.noiseSynth?.triggerAttackRelease(0.24, now + 0.02, 0.48);
+          this.membraneSynth?.triggerAttackRelease('D2', 0.12, now + 0.16, 0.38);
+          break;
+        }
+
+        case 'sliceDrop': {
+          // Soft slice wedge landing onto ceramic dessert plate
+          this.membraneSynth?.triggerAttackRelease('D2', 0.14, now, 0.5);
+          this.metalSynth?.triggerAttackRelease('C6', 0.08, now + 0.015, 0.26);
+          this.chimeSynth?.triggerAttackRelease('G5', 0.15, now + 0.02, 0.28);
+          break;
+        }
+
+        case 'plateLand': {
+          // Plate + slice settling onto table
+          const notes = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'D6'];
+          const note = notes[index % notes.length];
+          this.membraneSynth?.triggerAttackRelease('E2', 0.09, now, 0.32);
+          this.metalSynth?.triggerAttackRelease('G5', 0.05, now + 0.01, 0.18);
+          this.chimeSynth?.triggerAttackRelease(note, 0.14, now + 0.01, 0.24);
+          break;
+        }
+
+        case 'dustbinSlip': {
+          // Playful downward slip whistle as Ajay's slice slides off the table
+          const slipSynth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.02, decay: 0.45, sustain: 0.1, release: 0.15 },
+            volume: -10,
+          }).connect(this.reverb!);
+          slipSynth.triggerAttack('G5', now);
+          slipSynth.frequency.exponentialRampToValueAtTime(140, now + 0.48);
+          slipSynth.triggerRelease(now + 0.48);
+          window.setTimeout(() => slipSynth.dispose(), 800);
+          break;
+        }
+
+        case 'dustbinDrop': {
+          // Deep hollow bin thud + metallic bin rattle when the cake drops into the dustbin
+          this.membraneSynth?.triggerAttackRelease('F1', 0.34, now, 0.95);
+          this.membraneSynth?.triggerAttackRelease('C2', 0.16, now + 0.09, 0.55);
+          this.metalSynth?.triggerAttackRelease('D4', 0.22, now, 0.55);
+          this.metalSynth?.triggerAttackRelease('F4', 0.14, now + 0.08, 0.32);
+          this.noiseSynth?.triggerAttackRelease(0.18, now + 0.01, 0.42);
+          break;
+        }
+
+        case 'sliceEscape': {
+          // Springy upward boing when a friend's slice leaps off its plate
+          const boing = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.01, decay: 0.35, sustain: 0.05, release: 0.18 },
+            volume: -12,
+          }).connect(this.reverb!);
+          boing.triggerAttack('C4', now);
+          boing.frequency.exponentialRampToValueAtTime(980, now + 0.36);
+          boing.triggerRelease(now + 0.36);
+          window.setTimeout(() => boing.dispose(), 750);
+          break;
+        }
+
+        case 'pop': {
+          // Punchy party popper + celebratory chord
+          this.membraneSynth?.triggerAttackRelease('G1', 0.16, now, 0.85);
+          this.noiseSynth?.triggerAttackRelease(0.14, now, 0.65);
+          this.bellSynth?.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], 0.55, now + 0.05, 0.55);
+          break;
+        }
+
+        case 'sparkle': {
+          const notes = ['C6', 'E6', 'G6', 'B6'];
+          notes.forEach((n, i) => {
+            this.chimeSynth?.triggerAttackRelease(n, 0.32, now + i * 0.06, 0.36);
+          });
+          break;
+        }
+
+        case 'bloom': {
+          const scale = ['C5', 'D5', 'E5', 'G5', 'A5', 'B5', 'C6'];
+          const root = scale[index % scale.length];
+          const fifth = scale[(index + 2) % scale.length];
+          this.bellSynth?.triggerAttackRelease([root, fifth], 0.55, now, 0.42);
+          break;
+        }
+
+        case 'lantern': {
+          this.noiseSynth?.triggerAttackRelease(0.38, now, 0.3);
+          this.bellSynth?.triggerAttackRelease(['G4', 'D5', 'G5', 'B5'], 0.9, now + 0.08, 0.45);
+          break;
+        }
+
+        case 'polaroid': {
+          // Crisp camera shutter click + subtle warm chime
+          this.noiseSynth?.triggerAttackRelease(0.04, now, 0.45);
+          this.metalSynth?.triggerAttackRelease('G6', 0.03, now + 0.01, 0.25);
+          this.chimeSynth?.triggerAttackRelease('E5', 0.18, now + 0.04, 0.25);
+          break;
+        }
+
+        case 'envelope': {
+          this.noiseSynth?.triggerAttackRelease(0.22, now, 0.35);
+          this.bellSynth?.triggerAttackRelease(['D5', 'F#5', 'A5'], 0.5, now + 0.06, 0.4);
+          break;
+        }
+
+        case 'finale': {
+          // Grand multi-step celebratory fanfare
+          this.membraneSynth?.triggerAttackRelease('C2', 0.25, now, 0.7);
+          this.noiseSynth?.triggerAttackRelease(0.16, now, 0.5);
+          this.bellSynth?.triggerAttackRelease(['C5', 'E5', 'G5'], 0.5, now + 0.04, 0.5);
+          this.bellSynth?.triggerAttackRelease(['F5', 'A5', 'C6'], 0.55, now + 0.18, 0.5);
+          this.bellSynth?.triggerAttackRelease(['G5', 'B5', 'D6', 'G6'], 1.1, now + 0.34, 0.58);
+          break;
+        }
       }
     } catch {
       // Ignore SFX errors on restricted devices
@@ -324,24 +366,21 @@ export class AudioManager {
   }
 
   destroy(): void {
-    if (this.chimeTimer !== null) {
-      window.clearInterval(this.chimeTimer);
-      this.chimeTimer = null;
-    }
-    if (this.audioEl) {
-      this.audioEl.pause();
-      this.audioEl.src = '';
-      this.audioEl = null;
-    }
-    if (this.audioCtx) {
-      this.audioCtx.close().catch(() => {});
-      this.audioCtx = null;
-      this.masterGain = null;
-    }
-    if (this.sfxCtx) {
-      this.sfxCtx.close().catch(() => {});
-      this.sfxCtx = null;
-    }
+    this.bellSynth?.dispose();
+    this.chimeSynth?.dispose();
+    this.membraneSynth?.dispose();
+    this.metalSynth?.dispose();
+    this.noiseSynth?.dispose();
+    this.delay?.dispose();
+    this.reverb?.dispose();
+    this.bellSynth = null;
+    this.chimeSynth = null;
+    this.membraneSynth = null;
+    this.metalSynth = null;
+    this.noiseSynth = null;
+    this.delay = null;
+    this.reverb = null;
+    this.busReady = false;
     this.listeners.clear();
   }
 }

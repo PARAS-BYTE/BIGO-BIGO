@@ -837,7 +837,10 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           ease: 'power3.out',
         },
         0.15
-      );
+      )
+      .call(() => {
+        ctx.audio.playSfx('cakeDrop');
+      }, undefined, 0.92);
     activeTimelines.push(introTl);
 
     // 6. Semantic DOM Overlays (Step A: Wish -> Step B: Blow -> Step C: Cut the cake)
@@ -1003,6 +1006,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     const onToggleLights = () => {
       lightsOn = !lightsOn;
+      ctx.audio.playSfx(lightsOn ? 'lights' : 'click');
       setBirthdayWish(`May this next year bring you the kind of joy that stays.`);
 
       if (lightsOn) {
@@ -1114,13 +1118,14 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
           spawnSmokeAt(candle.topPos);
           releaseWishStars(candle.topPos);
+          ctx.audio.playSfx('candleOut', idx);
 
           // Final candle out -> pop sound + confetti burst + show "Cut the cake"
           if (idx === candles.length - 1) {
             const celebrateTid = window.setTimeout(() => {
               if (destroyed) return;
               spawnConfettiBurst();
-              playCelebrationPopSound(ctx.audio.getState().muted);
+              ctx.audio.playSfx('pop');
               ctx.setPhase('blown');
 
               gsap.to(blowBtn, {
@@ -1222,7 +1227,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       guideDotsGroup.visible = false;
 
       // Soft knife slicing sound + subtle camera shake
-      playKnifeSliceSound(ctx.audio.getState().muted);
+      ctx.audio.playSfx('knifeSlice');
       cameraShakeTrauma = 0.72;
 
       const sliceTl = gsap.timeline();
@@ -1286,8 +1291,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         )
         // A small celebration as the slice reaches its plate.
         .call(() => {
+          ctx.audio.playSfx('sliceDrop');
           spawnConfettiBurst(isPortrait ? 38 : 54);
-          playCelebrationPopSound(ctx.audio.getState().muted);
+          ctx.audio.playSfx('pop');
         })
         // Show floating Continue button
         .call(() => {
@@ -1402,6 +1408,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     };
 
     const onSlicedContinue = () => {
+      ctx.audio.playSfx('click');
       slicedContinueBtn.disabled = true;
       guideStage = 'busy';
       photoGuide.disabled = true;
@@ -1410,8 +1417,12 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
     const onPhotoGuideClick = () => {
       if (guideStage === 'lights') onToggleLights();
-      else if (guideStage === 'blow') triggerBlowOut();
+      else if (guideStage === 'blow') {
+        ctx.audio.playSfx('click');
+        triggerBlowOut();
+      }
       else if (guideStage === 'cut') {
+        ctx.audio.playSfx('click');
         swipeHandle.focus();
         gsap.fromTo(swipeZone, { scale: 1 }, { scale: 1.08, duration: 0.22, yoyo: true, repeat: 1 });
       }

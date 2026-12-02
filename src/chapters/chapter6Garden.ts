@@ -998,10 +998,9 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       if (firstOpen) scatterFlowerIntoStars(node);
 
-      // Play musical scale chime & bounce bloom
-      const scaleFreqs = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
-      playChime(scaleFreqs[idx % scaleFreqs.length], 0.55, 0.065);
-      if (firstOpen) playLiftWhoosh();
+      // Play musical scale chime & bounce bloom via Tone.js
+      ctx.audio.playSfx('bloom', idx);
+      if (firstOpen) ctx.audio.playSfx('lantern');
 
       if (!firstOpen && node.skyStar) {
         const pulseTl = gsap.timeline();

@@ -34,74 +34,13 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
   let onContinue: (() => void) | null = null;
   let onSkip: (() => void) | null = null;
 
-  const playEditSound = (kind: 'key' | 'sweep' | 'finish') => {
-    if (ctx.audio.getState().muted) return;
-    try {
-      const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtor) return;
-      if (!sfxCtx) sfxCtx = new AudioCtor();
-      if (sfxCtx.state === 'suspended') void sfxCtx.resume().catch(() => {});
-      const now = sfxCtx.currentTime;
-      if (kind === 'key' && now - lastKeySound < 0.065) return;
-      if (kind === 'key') lastKeySound = now;
-      if (kind === 'finish') {
-        const tone = sfxCtx.createOscillator();
-        const gain = sfxCtx.createGain();
-        tone.type = 'sine';
-        tone.frequency.setValueAtTime(520, now);
-        tone.frequency.exponentialRampToValueAtTime(780, now + 0.28);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-        tone.connect(gain).connect(sfxCtx.destination);
-        tone.start(now);
-        tone.stop(now + 0.58);
-        return;
-      }
-      if (!noiseBuffer) {
-        noiseBuffer = sfxCtx.createBuffer(1, Math.ceil(sfxCtx.sampleRate * 0.4), sfxCtx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      }
-      const source = sfxCtx.createBufferSource();
-      source.buffer = noiseBuffer;
-      const filter = sfxCtx.createBiquadFilter();
-      const gain = sfxCtx.createGain();
-      if (kind === 'key') {
-        filter.type = 'highpass';
-        filter.frequency.value = 1900;
-        gain.gain.setValueAtTime(0.028, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-      } else {
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(450, now);
-        filter.frequency.exponentialRampToValueAtTime(2600, now + 0.27);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.022, now + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-      }
-      source.connect(filter).connect(gain).connect(sfxCtx.destination);
-      source.start(now);
-      source.stop(now + (kind === 'key' ? 0.04 : 0.36));
-    } catch {
-      // Sound is optional when browser audio is unavailable.
-    }
+  const playEditSound = (kind: 'key' | 'sweep' | 'finish' | 'send') => {
+    ctx.audio.playSfx(kind);
   };
 
   const init = () => {
     const { THREE, gsap } = ctx.libs;
     const { friendName } = ctx.config;
-
-    // Prepare effects shortly after the Begin gesture, before the timed text starts.
-    try {
-      const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtor) {
-        sfxCtx = new AudioCtor();
-        if (sfxCtx.state === 'suspended') void sfxCtx.resume().catch(() => {});
-      }
-    } catch {
-      // Text remains readable if audio is unavailable.
-    }
 
     // 1. Keep the opening beneath the same starfield as the invitation.
     managed = createManagedRenderer(THREE, ctx.canvasHost);
@@ -264,7 +203,8 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
             chatCursor.classList.add('hidden');
           },
         })
-        .to(fakeSendBtn, { scale: 0.9, duration: 0.12, yoyo: true, repeat: 1 }, '+=0.2')
+        .call(() => playEditSound('send'))
+        .to(fakeSendBtn, { scale: 0.9, duration: 0.12, yoyo: true, repeat: 1 }, '+=0.15')
         .to(beatFour, { opacity: 0, scale: 0.95, duration: 0.45, delay: 0.45 })
         // 4. Ideas sequence
         .fromTo(idea1, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55 })

@@ -385,6 +385,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const escapeSlice = (node: PlateNode) => {
       if (node.escaped || node.placement.isHero || !scene) return;
       node.escaped = true;
+      ctx.audio.playSfx('sliceEscape');
       scene.updateMatrixWorld(true);
       const slice = new THREE.Group();
       slice.position.copy(node.group.position);
@@ -424,6 +425,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     const openPlateCard = (node: PlateNode) => {
       if (destroyed || !tableReady || !node.landed || node.placement.label === 'Ajay') return;
+      ctx.audio.playSfx('click');
       node.visited = true;
       updateTableGuide();
 
@@ -590,6 +592,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
             node.group.position.set(p.x, 0.01, p.z);
             node.group.scale.setScalar(p.scale);
             node.landed = true;
+            ctx.audio.playSfx('plateLand', idx);
             gsap.to(node.tagBtn, {
               opacity: 1,
               duration: 0.35,
@@ -612,6 +615,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     }, undefined, 2.66);
     masterTl.call(() => {
       topTitle.textContent = "Ajay's slice is slipping!";
+      ctx.audio.playSfx('dustbinSlip');
       if (!scene) return;
       scene.updateMatrixWorld(true);
       fallingCake = new THREE.Group();
@@ -638,6 +642,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     }, 3.08);
     masterTl.call(() => {
       topTitle.textContent = "Ajay's slice landed in the dustbin.";
+      ctx.audio.playSfx('dustbinDrop');
       ajayNode.tagBtn.style.display = 'none';
       if (fallingCake) gsap.to(fallingCake.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.16 });
       gsap.to(ajayNode.group.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.22 });

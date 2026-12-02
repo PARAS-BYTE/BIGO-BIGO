@@ -101,6 +101,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       image.className = 'aspect-[4/5] w-full bg-[#281c27] object-cover';
       button.append(peg, image);
       const onOpen = () => {
+        ctx.audio.playSfx('polaroid');
         lightboxImage.src = photo.url;
         lightboxImage.alt = photo.caption;
         lightboxCaption.textContent = photo.caption;
@@ -240,6 +241,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
             guide.setAttribute('aria-label', 'Show the birthday finale');
           } else {
             guide.style.display = 'none';
+            ctx.audio.playSfx('finale');
           }
           gsap.fromTo(to, { opacity: 0, y: 16, scale: 0.98 }, {
             opacity: 1, y: 0, scale: 1,
@@ -252,6 +254,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     };
     const onGuideClick = () => {
       if (lightbox.style.display !== 'none') return;
+      ctx.audio.playSfx('click');
       if (stage === 'string') showStage(gallery, oursStage, 'ours');
       else if (stage === 'ours') showStage(oursStage, finalStage, 'final');
     };
