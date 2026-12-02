@@ -94,6 +94,17 @@ export default function App() {
     };
   }, [unlocked]);
 
+  useEffect(() => {
+    if (!unlocked) return;
+    const enterFullscreen = () => {
+      if (document.fullscreenEnabled && !document.fullscreenElement) {
+        void document.documentElement.requestFullscreen().catch(() => undefined);
+      }
+    };
+    document.addEventListener('pointerdown', enterFullscreen, { once: true });
+    return () => document.removeEventListener('pointerdown', enterFullscreen);
+  }, [unlocked]);
+
   const unlock = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password !== '1199') {

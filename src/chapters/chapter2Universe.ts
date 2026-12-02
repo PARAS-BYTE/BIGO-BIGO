@@ -272,7 +272,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     // 5. Unboxed caption below the star name.
     const wrapper = document.createElement('section');
     wrapper.className =
-      'w-full h-full flex flex-col items-center justify-end px-5 pb-8 sm:pb-12 pt-10 pointer-events-none';
+      'w-full h-full flex flex-col items-center justify-center px-5 pt-[32vh] pb-20 sm:pt-[28vh] pointer-events-none';
     wrapper.setAttribute('aria-label', 'Enter the Universe');
 
     // Screen-reader / DOM accessible representation of the 3D star-text

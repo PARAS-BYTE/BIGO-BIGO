@@ -81,7 +81,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const camera = new THREE.PerspectiveCamera(46, aspect, 0.1, 100);
     // Start slightly closer (matching Chapter 4 cake view), then pull back to reveal the whole table
     const startCamPos = { x: 0, y: isPortrait ? 3.8 : 3.3, z: isPortrait ? 10.2 : 7.8 };
-    const endCamPos = { x: 0, y: isPortrait ? 6.5 : 5.2, z: isPortrait ? 12.2 : 9.6 };
+    const endCamPos = { x: 0, y: isPortrait ? 7.4 : 5.2, z: isPortrait ? 16.8 : 9.6 };
     camera.position.set(startCamPos.x, startCamPos.y, startCamPos.z);
     camera.lookAt(0, 0.25, 0.35);
     managed.resize(camera);
@@ -108,7 +108,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     // 2. Round Party Table (expanded comfortably to seat all plates in a clean circle)
     const tableGroup = new THREE.Group();
-    const tableRadius = 3.75;
+    const tableRadius = isPortrait ? 3.1 : 3.75;
     const tableTop = new THREE.Mesh(
       new THREE.CylinderGeometry(tableRadius, tableRadius - 0.15, 0.24, 48),
       new THREE.MeshStandardMaterial({
@@ -364,8 +364,8 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const placements = getDistributionPlatePositions(
       [...friendsMessages.map((m) => m.name), 'Ajay'],
       friendName,
-      isPortrait ? 2.45 : 2.68,
-      isPortrait ? 2.45 : 2.55
+      isPortrait ? 2.05 : 2.68,
+      isPortrait ? 2.05 : 2.55
     );
 
     const plateNodes: PlateNode[] = [];
@@ -647,8 +647,8 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     const tightenedPlacements = getDistributionPlatePositions(
       friendsMessages.map((message) => message.name),
       friendName,
-      isPortrait ? 2.45 : 2.68,
-      isPortrait ? 2.45 : 2.55
+      isPortrait ? 2.05 : 2.68,
+      isPortrait ? 2.05 : 2.55
     );
     plateNodes.forEach((node) => {
       if (node.placement.label === 'Ajay' || node.placement.isHero) return;

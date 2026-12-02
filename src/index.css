@@ -121,6 +121,11 @@
   .memory-pin:focus-visible { outline: 2px solid #f0bd78; outline-offset: 5px; }
   .memory-finale { max-height: calc(100dvh - 3rem); overflow-y: auto; padding-block: .5rem; }
   .memory-finale-photo { height: min(15dvh, 110px); }
+  @media (max-width: 639px) {
+    .memory-finale { max-height: calc(100dvh - 5rem); padding-bottom: 1rem; }
+    .memory-finale-frame { min-width: 0; }
+    .memory-finale-photo { height: min(10dvh, 65px); }
+  }
   @media (min-width: 640px) { .memory-finale-photo { height: min(21vh, 150px); } }
   @media (max-width: 639px) {
     .memory-clothesline::after { display: block; top: calc(50% + 12px); }
@@ -160,6 +165,10 @@
   }
   .seated-portrait img, .seated-portrait span { position: relative; z-index: 1; }
   .cake-photo-guide { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 639px) {
+    .cake-photo-guide { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: min(168px, 44vw); }
+    .universe-subtitle { max-width: 18ch; }
+  }
   .gate-guide-button { width: min(260px, calc(100vw - 32px)); }
 
   @media (max-width: 540px) {

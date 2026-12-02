@@ -802,7 +802,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     releaseBtn.type = 'button';
     releaseBtn.className =
       'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
-    releaseBtn.textContent = 'Release lantern';
+    releaseBtn.innerHTML = '<svg aria-hidden="true" class="mx-auto h-10 w-10" viewBox="0 0 48 48" fill="none"><path d="M15 10h18l3 7-3 18H15l-3-18 3-7Z" fill="#e18d55" stroke="#552b32" stroke-width="2"/><path d="M15 17h18M15 35h18M24 35v8m-4 0h8M20 10V6h8v4" stroke="#552b32" stroke-width="2" stroke-linecap="round"/><path d="M21 23c0-2 3-4 3-6 0 3 4 5 4 8a4 4 0 0 1-8 0c0-1 .4-1.5 1-2Z" fill="#ffe2a2"/></svg><span class="block mt-1">Tap the lantern to release it</span>';
+    releaseBtn.setAttribute('aria-label', 'Tap the lantern to release it');
     wishCard.appendChild(releaseBtn);
     wishStage.appendChild(wishCard);
 
@@ -873,7 +874,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     finalGuidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
     const finalGuideText = document.createElement('span');
     finalGuideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
-    finalGuideText.textContent = 'Make a wish, then tap me to release the lantern';
+    finalGuideText.textContent = 'Tap the lantern above to release it';
     finalBtn.append(finalGuidePhoto, finalGuideText);
     finalBtnWrap.appendChild(finalBtn);
     overlay.appendChild(finalBtnWrap);
@@ -1244,11 +1245,10 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     cleanupListeners.push(() => moonCardBackdrop.removeEventListener('click', onMoonBackdropClick));
 
     const onFinalClick = () => {
-      if (!lanternLaunched) launchWishLantern();
-      else if (finalBtnRevealed) ctx.nextChapter();
+      if (finalBtnRevealed) ctx.nextChapter();
       else finalGuideText.textContent = inGardenPhase
         ? 'Touch each flower and read its memory first'
-        : 'Watch the lantern rise';
+        : 'Tap the lantern above to release it';
     };
     finalBtn.addEventListener('click', onFinalClick);
     cleanupListeners.push(() => finalBtn.removeEventListener('click', onFinalClick));

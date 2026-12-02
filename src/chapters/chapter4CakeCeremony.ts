@@ -314,7 +314,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
     // Position camera so the 3D cake occupies the upper-center comfortably above the bottom card
     const baseCamY = isPortrait ? 3.85 : 3.35;
-    const baseCamZ = isPortrait ? 10.6 : 8.1;
+    const baseCamZ = isPortrait ? 12.6 : 8.1;
     const lookTargetY = isPortrait ? 0.55 : 0.92;
     camera.position.set(0, baseCamY, baseCamZ);
     camera.lookAt(0, lookTargetY, 0);
@@ -821,9 +821,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       .to(
         cozyRoot.scale,
         {
-          x: 1,
-          y: 1,
-          z: 1,
+          x: isPortrait ? 0.78 : 1,
+          y: isPortrait ? 0.78 : 1,
+          z: isPortrait ? 0.78 : 1,
           duration: 1.1,
           ease: 'power2.out',
         },

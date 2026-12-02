@@ -42,7 +42,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     gallery.setAttribute('aria-label', 'Five photos on a string');
     const galleryHint = document.createElement('p');
     galleryHint.className = 'col-span-full mt-2 text-center font-display text-sm text-[#fff2de] sm:text-base';
-    galleryHint.textContent = 'Tap a photo to see its full message';
+    galleryHint.textContent = 'Tap each photo to see it in full';
     const photoButtons: HTMLButtonElement[] = [];
 
     const lightbox = document.createElement('div');
@@ -136,7 +136,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     oursStage.appendChild(oursFrame);
 
     const finalStage = document.createElement('div');
-    finalStage.className = 'memory-finale relative z-10 flex w-full max-w-[900px] flex-col items-center gap-5 sm:gap-7';
+    finalStage.className = 'memory-finale relative z-10 flex w-full max-w-[920px] flex-col items-center gap-3 sm:gap-5';
     finalStage.style.display = 'none';
     const birthdayWish = document.createElement('h1');
     birthdayWish.className = 'font-display text-center text-3xl leading-tight text-[#fff2de] sm:text-5xl';
@@ -144,11 +144,11 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     finalStage.appendChild(birthdayWish);
 
     const finaleLayout = document.createElement('div');
-    finaleLayout.className = 'grid w-full grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]';
+    finaleLayout.className = 'grid w-full grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:gap-4';
     const photoSides = document.createElement('div');
-    photoSides.className = 'grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]';
+    photoSides.className = 'grid w-full grid-cols-2 items-center gap-3';
     const fivePhotos = document.createElement('div');
-    fivePhotos.className = 'grid grid-cols-3 gap-2';
+    fivePhotos.className = 'memory-finale-frame grid grid-cols-3 gap-1.5 rounded-xl border border-[#f0bd78]/60 bg-[#382331] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
     photos.forEach((photo) => {
       const photoFrame = document.createElement('div');
       photoFrame.className = 'memory-photo-frame rounded-[2px] bg-[#f3e8d5] p-1 pb-2';
@@ -162,7 +162,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     });
     photoSides.appendChild(fivePhotos);
     const sharedFrame = document.createElement('div');
-    sharedFrame.className = 'memory-photo-frame rounded-[4px] bg-[#f3e8d5] p-2 pb-3';
+    sharedFrame.className = 'memory-finale-frame memory-photo-frame rounded-xl border border-[#f0bd78]/60 bg-[#f3e8d5] p-2 pb-3 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
     const sharedImage = document.createElement('img');
     sharedImage.src = '/memories/ours.jpeg';
     sharedImage.alt = 'Our selfie together';
@@ -172,7 +172,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     finaleLayout.appendChild(photoSides);
 
     const peopleGrid = document.createElement('div');
-    peopleGrid.className = 'grid w-full grid-cols-3 justify-items-center gap-x-2 gap-y-3';
+    peopleGrid.className = 'memory-finale-frame grid w-full grid-cols-3 justify-items-center gap-x-2 gap-y-3 rounded-xl border border-[#f0bd78]/60 bg-[#382331] p-3 shadow-[0_12px_32px_rgba(0,0,0,0.35)]';
     ['maya', 'yukti', 'reena', 'disha', 'sneha', 'tammana'].forEach((name) => {
       const person = document.createElement('div');
       person.className = 'flex flex-col items-center gap-1 text-center';
@@ -182,7 +182,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       portrait.className = 'h-12 w-12 rounded-full border-2 border-[#f0bd78]/75 bg-[#281c27] object-cover shadow-lg sm:h-14 sm:w-14';
       const speech = document.createElement('span');
       speech.className = 'rounded-xl border border-[#f0bd78]/35 bg-[#271820]/85 px-1.5 py-1 font-display text-[9px] leading-tight text-[#fff2de] sm:text-[10px]';
-      speech.textContent = name === 'tammana' ? 'For you' : 'Happy Birthday!';
+      speech.textContent = name === 'tammana' ? 'This is the end. That’s it.' : 'Happy Birthday!';
       person.append(portrait, speech);
       peopleGrid.appendChild(person);
     });
@@ -204,8 +204,8 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     guidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
     const guideText = document.createElement('span');
     guideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
-    guideText.textContent = 'Our photo';
-    guide.setAttribute('aria-label', 'Show our photo');
+    guideText.textContent = 'Move ahead';
+    guide.setAttribute('aria-label', 'Move ahead to our photo');
     guide.append(guidePhoto, guideText);
 
     root.append(gallery, oursStage, finalStage, guide, lightbox);
@@ -236,7 +236,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
           stage = nextStage;
           ctx.setPhase(nextStage);
           if (nextStage === 'ours') {
-            guideText.textContent = 'One last thing';
+            guideText.textContent = 'Move ahead';
             guide.setAttribute('aria-label', 'Show the birthday finale');
           } else {
             guide.style.display = 'none';

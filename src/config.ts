@@ -120,12 +120,12 @@ export const CONFIG: BirthdayConfig = {
 
   // 5. Six memories, one revealed by each flower
   reasons: [
-    'yaad hai 10th class en paper ka time jb tu mughe preshan krti thi',
-    '10th class ka final exam of math jb mere sath cheating krte hue tera exam lelia tha',
-    'the timing of 12th final exam jo pawan sir ke ghr bitaya tha',
-    'the time when ajay was one of your best friend',
-    'the time jb neha ka naam leke tu mughe preshan krti thi or chedti thi',
-    "vo sari giini chunni reels 5-10 jo aaj tak tune mughe bheji hai or 1-2 cr's reel vo jo mene tereko bheji hai bs dil tutu jata hai",
+    'Remember how you used to tease me during our 10th grade exams?',
+    'I still remember that final 10th grade maths exam when they took your paper while we were trying to cheat together.',
+    'I remember the time we spent at Pawan sir’s house during our 12th grade finals.',
+    'Remember when Ajay was one of your best friends?',
+    'I remember how you teased me by bringing up Neha.',
+    'Of all the reels, you have sent me only a handful, and I have sent you just one or two. My heart breaks a little at that count.',
   ],
 
   // 6. Final Birthday Letter (warm, funny, best-friend tone)
