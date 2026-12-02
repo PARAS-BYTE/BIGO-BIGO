@@ -58,16 +58,17 @@
 @layer components {
   .space-backdrop {
     background:
-      radial-gradient(ellipse 78% 68% at 50% 42%, rgba(145, 75, 51, 0.26), transparent 72%),
-      radial-gradient(ellipse 56% 48% at 82% 86%, rgba(205, 130, 68, 0.12), transparent 78%),
-      linear-gradient(165deg, #352026 0%, #1e1218 59%, #130d12 100%);
+      radial-gradient(ellipse 68% 48% at 50% 22%, rgba(226, 232, 240, 0.055) 0%, rgba(15, 18, 24, 0.18) 45%, rgba(0, 0, 0, 0) 100%),
+      radial-gradient(ellipse 50% 40% at 82% 84%, rgba(148, 163, 184, 0.035) 0%, rgba(0, 0, 0, 0) 70%),
+      linear-gradient(180deg, #000000 0%, #030305 55%, #000000 100%);
   }
   .password-stage {
     position: relative;
     isolation: isolate;
     background:
-      radial-gradient(ellipse at 50% 30%, rgba(165, 99, 76, .3), transparent 58%),
-      linear-gradient(160deg, #3b2731, #1e1520 68%, #140f18);
+      radial-gradient(ellipse 65% 50% at 50% 28%, rgba(226, 232, 240, 0.065), transparent 62%),
+      radial-gradient(ellipse 45% 38% at 80% 82%, rgba(244, 201, 122, 0.045), transparent 65%),
+      linear-gradient(180deg, #000000 0%, #050508 60%, #000000 100%);
   }
   .password-stage::before {
     content: '';
@@ -75,34 +76,37 @@
     z-index: -1;
     inset: 0;
     pointer-events: none;
-    opacity: .75;
+    opacity: .8;
     background-image:
-      radial-gradient(2px 2px at 12% 17%, #fff2de 65%, transparent 90%),
-      radial-gradient(2px 2px at 77% 24%, #f0bd78 65%, transparent 90%),
-      radial-gradient(1px 1px at 57% 72%, #fff2de 70%, transparent 95%),
-      radial-gradient(2px 2px at 87% 78%, #eaa583 65%, transparent 90%),
-      radial-gradient(1px 1px at 28% 83%, #fff2de 70%, transparent 95%);
+      radial-gradient(2px 2px at 12% 17%, #ffffff 65%, transparent 90%),
+      radial-gradient(2px 2px at 77% 24%, #e2e8f0 65%, transparent 90%),
+      radial-gradient(1px 1px at 57% 72%, #cbd5e1 70%, transparent 95%),
+      radial-gradient(2px 2px at 87% 78%, #f4c97a 65%, transparent 90%),
+      radial-gradient(1px 1px at 28% 83%, #ffffff 70%, transparent 95%);
     background-size: 310px 280px;
     animation: memory-stars-drift 22s linear infinite alternate;
   }
 
   .memory-gallery {
-    background: radial-gradient(ellipse at 50% 36%, #493044 0%, #231722 49%, #120e18 100%);
+    background:
+      radial-gradient(ellipse 70% 52% at 50% 34%, rgba(226, 232, 240, 0.055) 0%, transparent 65%),
+      linear-gradient(180deg, #000000 0%, #040407 55%, #000000 100%);
   }
   .memory-gallery-stars {
-    opacity: .75;
+    opacity: .8;
     background-image:
-      radial-gradient(2px 2px at 12% 17%, #fff2de 65%, transparent 90%),
-      radial-gradient(2px 2px at 77% 24%, #f0bd78 65%, transparent 90%),
-      radial-gradient(1px 1px at 57% 72%, #fff2de 70%, transparent 95%),
-      radial-gradient(2px 2px at 87% 78%, #eaa583 65%, transparent 90%),
-      radial-gradient(1px 1px at 28% 83%, #fff2de 70%, transparent 95%);
+      radial-gradient(2px 2px at 12% 17%, #ffffff 65%, transparent 90%),
+      radial-gradient(2px 2px at 77% 24%, #e2e8f0 65%, transparent 90%),
+      radial-gradient(1px 1px at 57% 72%, #cbd5e1 70%, transparent 95%),
+      radial-gradient(2px 2px at 87% 78%, #f4c97a 65%, transparent 90%),
+      radial-gradient(1px 1px at 28% 83%, #ffffff 70%, transparent 95%);
     background-size: 310px 280px;
     animation: memory-stars-drift 22s linear infinite alternate;
   }
   .memory-photo-frame {
-    box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(240, 189, 120, .38);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, .75), 0 0 0 1px rgba(244, 201, 122, .32);
     transform-origin: center center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
   }
   .memory-clothesline::before,
   .memory-clothesline::after {
@@ -118,6 +122,7 @@
   }
   .memory-clothesline::after { display: none; }
   .memory-pin { z-index: 1; cursor: pointer; }
+  .memory-pin:hover { z-index: 5; transform: translateY(-6px) scale(1.06) rotate(0deg) !important; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.85), 0 0 24px rgba(244, 201, 122, 0.35); }
   .memory-pin:focus-visible { outline: 2px solid #f0bd78; outline-offset: 5px; }
   .memory-finale { max-height: calc(100dvh - 3rem); overflow-y: auto; padding-block: .5rem; }
   .memory-finale-photo { height: min(15dvh, 110px); }
@@ -182,10 +187,10 @@
   .wish-release-button:focus-visible { outline: 3px solid #fff2de; outline-offset: 4px; }
   .finale-composition { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2dvh, 22px); width: 100%; }
   .finale-photos { display: contents; }
-  .finale-portraits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 1.5vw, 14px); width: min(100%, 680px); padding: 10px; background: #3b2934; border-radius: 12px; }
-  .finale-portraits .memory-photo-frame { box-shadow: 0 5px 12px #120e1840; }
+  .finale-portraits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 14px); width: min(100%, 680px); padding: 12px; background: linear-gradient(155deg, rgba(16, 16, 22, 0.92), rgba(6, 6, 9, 0.96)); border: 1px solid rgba(244, 201, 122, 0.25); border-radius: 16px; box-shadow: 0 20px 54px rgba(0, 0, 0, 0.8); }
+  .finale-portraits .memory-photo-frame { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); }
   .finale-portraits .memory-finale-photo { width: 100%; height: clamp(58px, 12dvh, 120px); object-fit: cover; }
-  .finale-together { width: min(72%, 340px); background: #f3e8d5; padding: 7px 7px 16px; border-radius: 4px; box-shadow: 0 12px 26px #120e1860; transform: rotate(-2deg); }
+  .finale-together { width: min(72%, 340px); background: linear-gradient(180deg, #faf6ee 0%, #efe6d5 100%); padding: 8px 8px 18px; border-radius: 6px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(244, 201, 122, 0.35); transform: rotate(-2deg); }
   .finale-shared-image { display: block; width: 100%; height: clamp(85px, 19dvh, 190px); object-fit: contain; background: #281c27; }
   .finale-friends { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(100%, 680px); padding: 12px 4px; border-block: 1px solid #f0bd7850; }
   .finale-friends > div { min-width: 0; }
@@ -342,27 +347,27 @@
   .glass-card {
     background: linear-gradient(
       155deg,
-      rgba(53, 34, 37, 0.9) 0%,
-      rgba(32, 20, 25, 0.94) 60%,
-      rgba(39, 24, 29, 0.92) 100%
+      rgba(16, 16, 22, 0.9) 0%,
+      rgba(6, 6, 9, 0.94) 60%,
+      rgba(11, 11, 16, 0.92) 100%
     );
-    border: 1px solid rgba(240, 189, 120, 0.24);
+    border: 1px solid rgba(244, 201, 122, 0.25);
     box-shadow:
       inset 0 1px 0 rgba(255, 248, 231, 0.12),
-      0 22px 54px rgba(0, 0, 0, 0.88),
-      0 0 28px rgba(240, 189, 120, 0.06);
+      0 22px 54px rgba(0, 0, 0, 0.9),
+      0 0 28px rgba(244, 201, 122, 0.07);
   }
 
   .glass-button-secondary {
     background: linear-gradient(
       160deg,
-      rgba(49, 30, 34, 0.9) 0%,
-      rgba(30, 19, 24, 0.94) 100%
+      rgba(20, 20, 26, 0.9) 0%,
+      rgba(8, 8, 12, 0.94) 100%
     );
-    border: 1px solid rgba(223, 196, 175, 0.28);
+    border: 1px solid rgba(207, 211, 223, 0.24);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 8px 24px rgba(0, 0, 0, 0.72);
+      0 8px 24px rgba(0, 0, 0, 0.78);
   }
 
   .gold-cta {

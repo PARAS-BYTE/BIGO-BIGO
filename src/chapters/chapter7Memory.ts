@@ -46,20 +46,20 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     const photoButtons: HTMLButtonElement[] = [];
 
     const lightbox = document.createElement('div');
-    lightbox.className = 'memory-lightbox fixed inset-0 z-40 flex items-center justify-center bg-[#100b13]/95 px-3 py-6 sm:px-6';
+    lightbox.className = 'memory-lightbox fixed inset-0 z-40 flex items-center justify-center bg-black/90 backdrop-blur-md px-3 py-6 sm:px-6';
     lightbox.setAttribute('role', 'dialog');
     lightbox.setAttribute('aria-modal', 'true');
     lightbox.setAttribute('aria-label', 'Photo and memory');
     lightbox.style.display = 'none';
     const lightboxFrame = document.createElement('div');
-    lightboxFrame.className = 'memory-photo-frame relative flex w-full max-w-[760px] flex-col items-center rounded-2xl border border-[#f0bd78]/60 bg-[#362631] p-3 pt-14 sm:p-5 sm:pt-16';
+    lightboxFrame.className = 'memory-photo-frame relative flex w-full max-w-[760px] flex-col items-center rounded-2xl border border-[#f4c97a]/45 bg-gradient-to-br from-[#14141a] to-[#07070a] p-3 pt-14 sm:p-5 sm:pt-16';
     const lightboxImage = document.createElement('img');
-    lightboxImage.className = 'h-[min(58dvh,520px)] w-full rounded-lg bg-[#1d1720] object-contain';
+    lightboxImage.className = 'h-[min(58dvh,520px)] w-full rounded-lg bg-[#050507] object-contain';
     const lightboxCaption = document.createElement('p');
-    lightboxCaption.className = 'px-2 pt-3 text-center font-display text-base leading-snug text-[#fff2de] sm:text-xl';
+    lightboxCaption.className = 'px-2 pt-3 text-center font-display text-base leading-snug text-[#f8f6f0] sm:text-xl';
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
-    closeButton.className = 'absolute right-3 top-3 flex min-h-11 items-center justify-center rounded-full bg-[#2b1b28]/90 px-4 font-display text-sm text-[#fff2de] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    closeButton.className = 'glass-button-secondary absolute right-3 top-3 flex min-h-11 items-center justify-center rounded-full px-4 font-display text-sm text-[#f8f6f0] cursor-pointer hover:border-[#f4c97a]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
     closeButton.textContent = 'Close';
     closeButton.setAttribute('aria-label', 'Close photo');
     lightboxFrame.append(lightboxImage, lightboxCaption, closeButton);
@@ -88,7 +88,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     photos.forEach((photo, index) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'memory-pin memory-photo-frame relative mx-auto w-full max-w-[146px] rounded-[3px] bg-[#f3e8d5] p-1.5 pb-4 text-left opacity-0 sm:p-2 sm:pb-5';
+      button.className = 'memory-pin memory-photo-frame relative mx-auto w-full max-w-[146px] rounded-[4px] bg-gradient-to-b from-[#faf6ee] to-[#efe6d5] p-1.5 pb-4 text-left opacity-0 sm:p-2 sm:pb-5';
       button.style.transformOrigin = '50% 0%';
       button.setAttribute('aria-label', `Open photo ${index + 1}: ${photo.caption}`);
       const peg = document.createElement('span');
@@ -198,7 +198,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
 
     const guide = document.createElement('button');
     guide.type = 'button';
-    guide.className = 'cake-photo-guide absolute right-3 sm:right-8 z-20 flex items-center gap-2 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/90 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    guide.className = 'glass-button-secondary cake-photo-guide absolute right-3 sm:right-8 z-20 flex items-center gap-2 rounded-2xl border border-[#f4c97a]/55 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.75)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
     guide.style.display = 'none';
     const guidePhoto = document.createElement('img');
     guidePhoto.src = '/people/tammana.PNG';
@@ -215,15 +215,27 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     ctx.setPhase('photo-string');
 
     photoButtons.forEach((button, index) => {
+      const restRot = (index % 3 - 1) * 3;
       gsap.fromTo(button, { opacity: 0, y: -45, rotation: index % 2 ? 8 : -7 }, {
-        opacity: 1, y: 0, rotation: (index % 3 - 1) * 3,
+        opacity: 1, y: 0, rotation: restRot,
         duration: reducedMotion ? 0 : 0.75,
-        delay: reducedMotion ? 0 : 0.3 + index * 0.34,
-        ease: 'back.out(1.3)',
-        onComplete: index === photos.length - 1 ? () => {
-          guide.style.display = 'flex';
-          gsap.fromTo(guide, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: reducedMotion ? 0 : 0.4 });
-        } : undefined,
+        delay: reducedMotion ? 0 : 0.25 + index * 0.28,
+        ease: 'back.out(1.4)',
+        onComplete: () => {
+          if (!reducedMotion) {
+            gsap.to(button, {
+              rotation: restRot + (index % 2 === 0 ? 1.8 : -1.8),
+              duration: 2.6 + index * 0.25,
+              repeat: -1,
+              yoyo: true,
+              ease: 'sine.inOut',
+            });
+          }
+          if (index === photos.length - 1) {
+            guide.style.display = 'flex';
+            gsap.fromTo(guide, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: reducedMotion ? 0 : 0.45 });
+          }
+        },
       });
     });
 
@@ -231,7 +243,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       if (changing) return;
       changing = true;
       gsap.to(from, {
-        opacity: 0, y: -12, duration: reducedMotion ? 0 : 0.3,
+        opacity: 0, y: -14, scale: 0.97, duration: reducedMotion ? 0 : 0.34, ease: 'power2.in',
         onComplete: () => {
           from.style.display = 'none';
           to.style.display = nextStage === 'final' ? 'flex' : 'block';
@@ -246,12 +258,19 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
             ctx.audio.playSfx('finale');
             ctx.audio.speak(`Happy Birthday, ${ctx.config.friendName}!`);
           }
-          gsap.fromTo(to, { opacity: 0, y: 16, scale: 0.98 }, {
+          gsap.fromTo(to, { opacity: 0, y: 18, scale: 0.96 }, {
             opacity: 1, y: 0, scale: 1,
             duration: reducedMotion ? 0 : 0.65,
             ease: 'power3.out',
             onComplete: () => { changing = false; },
           });
+          if (nextStage === 'final' && !reducedMotion) {
+            gsap.fromTo(birthdayWish, { opacity: 0, y: -12, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'back.out(1.4)' });
+            gsap.fromTo(fivePhotos.children, { opacity: 0, scale: 0.85, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, stagger: 0.08, delay: 0.15, ease: 'back.out(1.4)' });
+            gsap.fromTo(sharedFrame, { opacity: 0, scale: 0.9, rotation: -6 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.65, delay: 0.35, ease: 'back.out(1.4)' });
+            gsap.fromTo(peopleGrid.children, { opacity: 0, y: 14, scale: 0.88 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.07, delay: 0.45, ease: 'back.out(1.4)' });
+            gsap.fromTo(ageLine, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55, delay: 0.75, ease: 'power2.out' });
+          }
         },
       });
     };

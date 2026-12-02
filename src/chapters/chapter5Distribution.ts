@@ -7,6 +7,12 @@ import {
 } from '../engine/cakeLogic';
 import { createCakeSliceOnPlate } from '../engine/cakeGeometry';
 import {
+  createButtercreamBump,
+  createFrostedTier,
+  createGanache,
+  createPipedBorder,
+} from '../engine/cakeSurface';
+import {
   createLoopController,
   createManagedRenderer,
   disposeThreeScene,
@@ -104,17 +110,20 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     scene.add(tableGlow);
 
     const bokehTex = createSoftBokehTex(THREE);
-    extraTextures = [bokehTex];
+    const buttercreamBump = createButtercreamBump(THREE);
+    extraTextures = [bokehTex, buttercreamBump];
 
-    // 2. Round Party Table (expanded comfortably to seat all plates in a clean circle)
+    // 2. Round Obsidian Party Table (clearcoat surface + inlaid gold rings)
     const tableGroup = new THREE.Group();
     const tableRadius = isPortrait ? 3.1 : 3.75;
     const tableTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(tableRadius, tableRadius - 0.15, 0.24, 48),
-      new THREE.MeshStandardMaterial({
-        color: 0x121216,
-        roughness: 0.58,
-        metalness: 0.14,
+      new THREE.CylinderGeometry(tableRadius, tableRadius - 0.15, 0.24, 52),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0c0c10,
+        roughness: 0.36,
+        metalness: 0.22,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.22,
       })
     );
     tableTop.position.y = -0.12;
@@ -122,8 +131,8 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     const goldTrimMat = new THREE.MeshStandardMaterial({
       color: 0xe8be6e,
-      roughness: 0.28,
-      metalness: 0.66,
+      roughness: 0.24,
+      metalness: 0.72,
     });
     const tableTrim = new THREE.Mesh(
       new THREE.TorusGeometry(tableRadius - 0.02, 0.036, 10, 64),
@@ -132,6 +141,14 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     tableTrim.rotation.x = Math.PI / 2;
     tableTrim.position.y = -0.02;
     tableGroup.add(tableTrim);
+
+    const tableInnerInlay = new THREE.Mesh(
+      new THREE.TorusGeometry(tableRadius * 0.74, 0.014, 8, 56),
+      goldTrimMat
+    );
+    tableInnerInlay.rotation.x = Math.PI / 2;
+    tableInnerInlay.position.y = 0.002;
+    tableGroup.add(tableInnerInlay);
 
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.46, 0.86, 2.8, 20),
@@ -155,27 +172,23 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     standRim.position.y = 0.1;
     centerStand.add(standRim);
 
-    // Remaining cake core (smaller celebratory centerpiece after slicing)
+    // Remaining cake core (artisanal frosted tiers + ganache drips + piped border matching Ch4)
     const coreCake = new THREE.Group();
-    const c1 = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.86, 0.89, 0.48, 28),
-      new THREE.MeshStandardMaterial({ color: 0xfff0db, roughness: 0.68 })
-    );
-    c1.position.y = 0.34;
+    const c1 = createFrostedTier(THREE, 0.88, 0.48, 0xf4d9b6, buttercreamBump);
+    c1.position.y = 0.1;
     coreCake.add(c1);
 
-    const c2 = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.62, 0.64, 0.38, 24),
-      new THREE.MeshStandardMaterial({ color: 0xcab6f7, roughness: 0.62 })
-    );
-    c2.position.y = 0.76;
+    const c1Border = createPipedBorder(THREE, 22, 0.86, 0.1, 0xfff4e0);
+    coreCake.add(c1Border);
+
+    const c2 = createFrostedTier(THREE, 0.64, 0.38, 0xe7b68e, buttercreamBump);
+    c2.position.y = 0.58;
     coreCake.add(c2);
 
-    const cGlaze = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.64, 0.64, 0.06, 24),
-      new THREE.MeshStandardMaterial({ color: 0x6b2f52, roughness: 0.22 })
-    );
-    cGlaze.position.y = 0.96;
+    const c2Border = createPipedBorder(THREE, 16, 0.62, 0.58, 0xfff4e0);
+    coreCake.add(c2Border);
+
+    const cGlaze = createGanache(THREE, 0.64, 0.96);
     coreCake.add(cGlaze);
 
     centerStand.add(coreCake);

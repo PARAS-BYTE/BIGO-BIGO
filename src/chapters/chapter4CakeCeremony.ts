@@ -388,26 +388,33 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     cozyRoot.scale.setScalar(0.84);
     scene.add(cozyRoot);
 
-    // 4A. Round Party Table + Pedestal + Gold Rim
+    // 4A. Round Obsidian Party Table + Clearcoat Sheen + Inlaid Gold Rings + Pedestal
     const tableGroup = new THREE.Group();
-    const tableTopMat = new THREE.MeshStandardMaterial({
-      color: 0x121216,
-      roughness: 0.58,
-      metalness: 0.14,
+    const tableTopMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0c0c10,
+      roughness: 0.36,
+      metalness: 0.22,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.22,
     });
-    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.35, 0.22, 44), tableTopMat);
+    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.35, 0.22, 48), tableTopMat);
     tableTop.position.y = -0.11;
     tableGroup.add(tableTop);
 
     const tableTrimMat = new THREE.MeshStandardMaterial({
       color: 0xe6bc6c,
-      roughness: 0.3,
-      metalness: 0.65,
+      roughness: 0.26,
+      metalness: 0.72,
     });
     const tableTrim = new THREE.Mesh(new THREE.TorusGeometry(3.48, 0.032, 10, 64), tableTrimMat);
     tableTrim.rotation.x = Math.PI / 2;
     tableTrim.position.y = -0.02;
     tableGroup.add(tableTrim);
+
+    const innerInlay = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.014, 8, 56), tableTrimMat);
+    innerInlay.rotation.x = Math.PI / 2;
+    innerInlay.position.y = 0.002;
+    tableGroup.add(innerInlay);
 
     const pedestalMat = new THREE.MeshStandardMaterial({
       color: 0x0a0a0e,
