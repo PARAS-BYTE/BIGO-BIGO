@@ -1013,6 +1013,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       reasonKicker.textContent = `Memory ${idx + 1} of ${reasons.length}`;
       reasonText.textContent = reasons[idx] || '';
+      ctx.audio.speak(reasonText.textContent);
       reasonCardWrap.style.display = 'block';
 
       const cardTl = gsap.timeline();

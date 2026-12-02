@@ -182,13 +182,17 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
 
       mainTl
         // 1. Hey {friendName} + greeting
+        .call(() => ctx.audio.speak(`Hey ${friendName}`))
         .fromTo(beatOne, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.65, ease: 'power2.out' })
-        .fromTo(greetingSub, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5 }, '+=0.2')
+        .call(() => ctx.audio.speak('I really like your name by the way!', false), undefined, '+=0.15')
+        .fromTo(greetingSub, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5 }, '+=0.05')
         .to(beatOne, { opacity: 0, y: -12, duration: 0.55, delay: 1.5 })
-        // 2. It's your birthday!!! :D
+        // 2. It's your birthday!
+        .call(() => ctx.audio.speak('Today is yours.'))
         .fromTo(beatThree, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.65, ease: 'back.out(1.6)' })
         .to(beatThree, { opacity: 0, y: -14, duration: 0.45, delay: 1.3 })
         // 3. Chatbox typing + Send click
+        .call(() => ctx.audio.speak(fullChatMsg))
         .fromTo(beatFour, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.45 })
         .to(chatProxy, {
           count: fullChatMsg.length,
@@ -207,25 +211,40 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
         .to(fakeSendBtn, { scale: 0.9, duration: 0.12, yoyo: true, repeat: 1 }, '+=0.15')
         .to(beatFour, { opacity: 0, scale: 0.95, duration: 0.45, delay: 0.45 })
         // 4. Ideas sequence
+        .call(() => ctx.audio.speak("That's what I was going to do."))
         .fromTo(idea1, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55 })
         .to(idea1, { opacity: 0, y: -10, duration: 0.45, delay: 1.15 })
+        .call(() => ctx.audio.speak('But then I stopped.'))
         .fromTo(idea2, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55 })
         .to(idea2, { opacity: 0, y: -10, duration: 0.45, delay: 1.1 })
+        .call(() => ctx.audio.speak('I realised, I wanted to do something special.'))
         .fromTo(idea3, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6 })
         .to(idea3, { opacity: 0, y: -10, duration: 0.45, delay: 1.45 })
+        .call(() => ctx.audio.speak('Because,'))
         .fromTo(idea4, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5 })
         .to(idea4, { opacity: 0, y: -10, duration: 0.4, delay: 0.85 })
+        .call(() => ctx.audio.speak('You are so special.'))
         .fromTo(idea5, { opacity: 0, scale: 0.78 }, { opacity: 1, scale: 1.04, duration: 0.7, ease: 'elastic.out(1, 0.55)' })
         .to(idea5, { opacity: 0, scale: 1.12, duration: 0.45, delay: 1.25 })
+        .call(() => ctx.audio.speak('So'))
         .fromTo(idea6, { opacity: 0, scale: 2.0 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power4.out' })
         .to(idea6, { opacity: 0, scale: 1.6, duration: 0.45, delay: 0.85, ease: 'power2.in' })
-        .call(() => playEditSound('sweep'))
+        .call(() => {
+          playEditSound('sweep');
+          ctx.audio.speak('It took a few tries.');
+        })
         .fromTo(effortOne, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' })
         .to(effortOne, { opacity: 0, y: -8, duration: 0.27, delay: 0.75 })
-        .call(() => playEditSound('key'))
+        .call(() => {
+          playEditSound('key');
+          ctx.audio.speak('Build. Break. Fix. Repeat.');
+        })
         .fromTo(effortBits, { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.22 })
         .to(effortBits, { opacity: 0, y: -7, duration: 0.22, delay: 0.48 })
-        .call(() => playEditSound('sweep'))
+        .call(() => {
+          playEditSound('sweep');
+          ctx.audio.speak('I wanted it to feel like you.');
+        })
         .fromTo(effortFinal, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' })
         .call(() => playEditSound('finish'))
         .to(effortFinal, { opacity: 0, duration: 0.45, delay: 1.35 })

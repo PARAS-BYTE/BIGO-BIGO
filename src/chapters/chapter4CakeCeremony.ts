@@ -1012,6 +1012,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       if (lightsOn) {
         guideStage = 'blow';
         guideText.textContent = 'Make a wish, then tap me to blow';
+        ctx.audio.speak('Make a wish, then blow the candles.');
         photoGuide.setAttribute('aria-label', 'Tap Tammana to blow the candles');
         lightsToggleBtn.textContent = 'Turn off lights';
         bulbImgs.forEach((img, idx) => {
@@ -1294,6 +1295,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           ctx.audio.playSfx('sliceDrop');
           spawnConfettiBurst(isPortrait ? 38 : 54);
           ctx.audio.playSfx('pop');
+          ctx.audio.speak(`Happy Birthday ${friendName}!`);
         })
         // Show floating Continue button
         .call(() => {

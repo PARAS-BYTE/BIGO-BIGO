@@ -102,6 +102,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       button.append(peg, image);
       const onOpen = () => {
         ctx.audio.playSfx('polaroid');
+        ctx.audio.speak(photo.caption);
         lightboxImage.src = photo.url;
         lightboxImage.alt = photo.caption;
         lightboxCaption.textContent = photo.caption;
@@ -239,9 +240,11 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
           if (nextStage === 'ours') {
             guideText.textContent = 'Move ahead';
             guide.setAttribute('aria-label', 'Show the birthday finale');
+            ctx.audio.speak(oursCaption.textContent || '');
           } else {
             guide.style.display = 'none';
             ctx.audio.playSfx('finale');
+            ctx.audio.speak(`Happy Birthday, ${ctx.config.friendName}!`);
           }
           gsap.fromTo(to, { opacity: 0, y: 16, scale: 0.98 }, {
             opacity: 1, y: 0, scale: 1,

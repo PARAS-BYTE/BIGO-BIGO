@@ -171,6 +171,7 @@ export class ChapterManager {
     }
 
     this.transitionLock = true;
+    this.audio.stopVoice();
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!prefersReduced) {
       this.stopTravelTransition?.();

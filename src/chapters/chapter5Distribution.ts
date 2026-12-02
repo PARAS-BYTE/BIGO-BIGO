@@ -438,6 +438,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
         modalBody.textContent = savedWish
           ? `Here is the biggest slice on the table — plus an extra cheer for your wish ("${savedWish}"). Ready for what comes next? — ${myName}`
           : `Here is the biggest slice on the golden plate, saved right in front for you. Cheers to another unforgettable year of friendship! — ${myName}`;
+        ctx.audio.speak(modalBody.textContent);
 
         modalPrimaryBtn.textContent = 'Close';
         modalSecondaryBtn.classList.add('hidden');
@@ -448,6 +449,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
         modalKicker.textContent = `Birthday Note · From ${entry.name}`;
         modalHeading.textContent = entry.name;
         modalBody.textContent = `“${entry.message}”`;
+        ctx.audio.speak(`${entry.name} says: ${entry.message}`);
         modalPrimaryBtn.textContent = 'Close';
         modalSecondaryBtn.classList.add('hidden');
 
@@ -616,6 +618,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     masterTl.call(() => {
       topTitle.textContent = "Ajay's slice is slipping!";
       ctx.audio.playSfx('dustbinSlip');
+      ctx.audio.speak("Wait, Ajay's slice is slipping!");
       if (!scene) return;
       scene.updateMatrixWorld(true);
       fallingCake = new THREE.Group();
@@ -643,6 +646,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     masterTl.call(() => {
       topTitle.textContent = "Ajay's slice landed in the dustbin.";
       ctx.audio.playSfx('dustbinDrop');
+      ctx.audio.speak("Oh no, Ajay's slice landed in the dustbin!");
       ajayNode.tagBtn.style.display = 'none';
       if (fallingCake) gsap.to(fallingCake.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.16 });
       gsap.to(ajayNode.group.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.22 });
