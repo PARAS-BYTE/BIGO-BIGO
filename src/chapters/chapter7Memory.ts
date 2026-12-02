@@ -1,5 +1,22 @@
 import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
 
+function ageToday(birthday: string): string {
+  const [birthYear, birthMonth, birthDay] = birthday.split('-').map(Number);
+  const today = new Date();
+  let years = today.getFullYear() - birthYear;
+  let months = today.getMonth() + 1 - birthMonth;
+  let days = today.getDate() - birthDay;
+  if (days < 0) {
+    months -= 1;
+    days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  return `${years} years, ${months} months, ${days} days old today`;
+}
+
 /** Hanging photo memories, a shared selfie, and a quiet birthday finale. */
 export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
   let root: HTMLElement | null = null;
@@ -122,31 +139,56 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     birthdayWish.textContent = `Happy Birthday, ${ctx.config.friendName}.`;
     finalStage.appendChild(birthdayWish);
 
-    const peopleGrid = document.createElement('div');
-    peopleGrid.className = 'grid w-full max-w-[650px] grid-cols-4 justify-items-center gap-x-2 gap-y-3 sm:grid-cols-7 sm:gap-4';
-    ['maya', 'yukti', 'reena', 'disha', 'sneha', 'ajay', 'tammana'].forEach((name) => {
-      const portrait = document.createElement('img');
-      portrait.src = `/people/${name}.PNG`;
-      portrait.alt = name[0].toUpperCase() + name.slice(1);
-      portrait.className = 'h-14 w-14 rounded-full border-2 border-[#f0bd78]/75 bg-[#281c27] object-cover shadow-lg sm:h-20 sm:w-20';
-      peopleGrid.appendChild(portrait);
-    });
-    finalStage.appendChild(peopleGrid);
-
-    const finalPhotos = document.createElement('div');
-    finalPhotos.className = 'grid w-full max-w-[760px] grid-cols-3 gap-2 sm:gap-4';
-    [...photos, { url: '/memories/ours.jpeg', caption: 'Our selfie together' }].forEach((photo) => {
+    const finaleLayout = document.createElement('div');
+    finaleLayout.className = 'grid w-full grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]';
+    const photoSides = document.createElement('div');
+    photoSides.className = 'grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]';
+    const fivePhotos = document.createElement('div');
+    fivePhotos.className = 'grid grid-cols-3 gap-2';
+    photos.forEach((photo) => {
       const photoFrame = document.createElement('div');
-      photoFrame.className = 'memory-photo-frame rounded-[2px] bg-[#f3e8d5] p-1 pb-2 sm:p-2 sm:pb-3';
+      photoFrame.className = 'memory-photo-frame rounded-[2px] bg-[#f3e8d5] p-1 pb-2';
       const image = document.createElement('img');
       image.src = photo.url;
       image.alt = photo.caption;
       image.loading = 'lazy';
       image.className = 'memory-finale-photo w-full bg-[#281c27] object-contain';
       photoFrame.appendChild(image);
-      finalPhotos.appendChild(photoFrame);
+      fivePhotos.appendChild(photoFrame);
     });
-    finalStage.appendChild(finalPhotos);
+    photoSides.appendChild(fivePhotos);
+    const sharedFrame = document.createElement('div');
+    sharedFrame.className = 'memory-photo-frame rounded-[4px] bg-[#f3e8d5] p-2 pb-3';
+    const sharedImage = document.createElement('img');
+    sharedImage.src = '/memories/ours.jpeg';
+    sharedImage.alt = 'Our selfie together';
+    sharedImage.className = 'max-h-[23dvh] w-full bg-[#281c27] object-contain sm:max-h-[32dvh]';
+    sharedFrame.appendChild(sharedImage);
+    photoSides.appendChild(sharedFrame);
+    finaleLayout.appendChild(photoSides);
+
+    const peopleGrid = document.createElement('div');
+    peopleGrid.className = 'grid w-full grid-cols-3 justify-items-center gap-x-2 gap-y-3';
+    ['maya', 'yukti', 'reena', 'disha', 'sneha', 'tammana'].forEach((name) => {
+      const person = document.createElement('div');
+      person.className = 'flex flex-col items-center gap-1 text-center';
+      const portrait = document.createElement('img');
+      portrait.src = `/people/${name}.PNG`;
+      portrait.alt = name[0].toUpperCase() + name.slice(1);
+      portrait.className = 'h-12 w-12 rounded-full border-2 border-[#f0bd78]/75 bg-[#281c27] object-cover shadow-lg sm:h-14 sm:w-14';
+      const speech = document.createElement('span');
+      speech.className = 'rounded-xl border border-[#f0bd78]/35 bg-[#271820]/85 px-1.5 py-1 font-display text-[9px] leading-tight text-[#fff2de] sm:text-[10px]';
+      speech.textContent = name === 'tammana' ? 'For you' : 'Happy Birthday!';
+      person.append(portrait, speech);
+      peopleGrid.appendChild(person);
+    });
+    finaleLayout.appendChild(peopleGrid);
+    finalStage.appendChild(finaleLayout);
+
+    const ageLine = document.createElement('p');
+    ageLine.className = 'font-display text-center text-lg text-[#f0bd78] sm:text-2xl';
+    ageLine.textContent = ageToday(ctx.config.birthdayDate);
+    finalStage.appendChild(ageLine);
 
     const guide = document.createElement('button');
     guide.type = 'button';

@@ -79,6 +79,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       ? 'Tap me to begin'
       : "I'm your mate today. Watch me for updates, and tap me when I'm ready to take you forward.";
     startBtn.append(guidePhoto, guideText);
+    let introReady = !!prefersReduced;
 
     content.append(heading);
     wrapper.appendChild(content);
@@ -86,7 +87,6 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     ctx.overlayHost.appendChild(wrapper);
 
     if (!prefersReduced) {
-      startBtn.disabled = true;
       gsap.set(content, { opacity: 0 });
       const guideBounds = startBtn.getBoundingClientRect();
       const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
@@ -94,12 +94,12 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1.12 });
       introTl = gsap.timeline();
       introTl
-        .to({}, { duration: 2.7 })
+        .to({}, { duration: 6.2 })
         .call(() => { guideText.textContent = "I'm moving to my corner now."; })
         .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.2, ease: 'power3.inOut' }, '+=0.45')
         .call(() => {
           guideText.textContent = 'Tap me to begin';
-          startBtn!.disabled = false;
+          introReady = true;
           ctx.setPhase('ready');
         })
         .to(content, { opacity: 1, duration: 0.7, ease: 'power2.out' }, '-=0.25');
@@ -110,6 +110,10 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
 
     onBeginClick = () => {
       if (!startBtn) return;
+      if (!introReady) {
+        guideText.textContent = "Stay with me for a moment. I'll move to my corner, then tap me to begin.";
+        return;
+      }
       startBtn.disabled = true;
       ctx.audio.start();
       gsap.to(camera.position, {

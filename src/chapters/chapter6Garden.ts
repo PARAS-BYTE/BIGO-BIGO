@@ -857,24 +857,23 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     moonCardBackdrop.appendChild(moonCard);
     overlay.appendChild(moonCardBackdrop);
 
-    // 15. Tammana's side guide appears once every flower has become a star.
+    // 15. Tammana guides the lantern, flowers, and move to the photo collection.
     const finalBtnWrap = document.createElement('div');
     finalBtnWrap.className =
-      'cake-photo-guide absolute right-3 sm:right-8 z-20 pointer-events-none opacity-0';
-    finalBtnWrap.style.display = 'none';
+      'cake-photo-guide absolute right-3 sm:right-8 z-20 pointer-events-none';
 
     const finalBtn = document.createElement('button');
     finalBtn.type = 'button';
     finalBtn.className =
       'pointer-events-auto flex items-center gap-2 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/90 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
-    finalBtn.setAttribute('aria-label', 'Continue to the photos');
+    finalBtn.setAttribute('aria-label', 'Make a wish and release the lantern');
     const finalGuidePhoto = document.createElement('img');
     finalGuidePhoto.src = '/people/tammana.PNG';
     finalGuidePhoto.alt = '';
     finalGuidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
     const finalGuideText = document.createElement('span');
     finalGuideText.className = 'font-display text-xs leading-snug text-[#fff2de]';
-    finalGuideText.textContent = 'See our photos';
+    finalGuideText.textContent = 'Make a wish, then tap me to release the lantern';
     finalBtn.append(finalGuidePhoto, finalGuideText);
     finalBtnWrap.appendChild(finalBtn);
     overlay.appendChild(finalBtnWrap);
@@ -890,13 +889,9 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       if (finalBtnRevealed) return;
       if (openedFlowers.size < reasons.length || flowerNodes.some((flower) => !flower.starSettled)) return;
       finalBtnRevealed = true;
-      finalBtnWrap.style.display = 'block';
-      const tl = gsap.timeline();
-      tl.fromTo(
-        finalBtnWrap,
-        { opacity: 0, y: 18, scale: 0.94 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power2.out' }
-      );
+      finalGuideText.textContent = 'See collections';
+      finalBtn.setAttribute('aria-label', 'See collections');
+      const tl = gsap.to(finalBtn, { scale: 1.08, duration: 0.24, repeat: 1, yoyo: true });
       activeTimelines.push(tl);
       ctx.setPhase('garden-ready');
     };
@@ -1099,6 +1094,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       if (inGardenPhase || destroyed) return;
       inGardenPhase = true;
       ctx.setPhase('garden');
+      finalGuideText.textContent = 'Touch each flower for a memory';
+      finalBtn.setAttribute('aria-label', 'Touch each flower for a memory');
 
       moonBtn.style.display = 'block';
       gsap.to(moonBtn, { opacity: 1, duration: 0.5 });
@@ -1155,6 +1152,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const launchWishLantern = () => {
       if (lanternLaunched || destroyed) return;
       lanternLaunched = true;
+      finalGuideText.textContent = 'Watch the lantern rise';
+      finalBtn.setAttribute('aria-label', 'Wait for the lantern to rise');
       playChime(587.33, 0.7, 0.06);
 
       const tl = gsap.timeline();
@@ -1221,10 +1220,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       activeTimelines.push(tl);
     };
 
-    scheduleTimer(() => {
-      if (!lanternLaunched) launchWishLantern();
-    }, 300);
-
     // Wire button event listeners
     const onReleaseClick = () => launchWishLantern();
     releaseBtn.addEventListener('click', onReleaseClick);
@@ -1248,7 +1243,13 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     moonCardBackdrop.addEventListener('click', onMoonBackdropClick);
     cleanupListeners.push(() => moonCardBackdrop.removeEventListener('click', onMoonBackdropClick));
 
-    const onFinalClick = () => ctx.nextChapter();
+    const onFinalClick = () => {
+      if (!lanternLaunched) launchWishLantern();
+      else if (finalBtnRevealed) ctx.nextChapter();
+      else finalGuideText.textContent = inGardenPhase
+        ? 'Touch each flower and read its memory first'
+        : 'Watch the lantern rise';
+    };
     finalBtn.addEventListener('click', onFinalClick);
     cleanupListeners.push(() => finalBtn.removeEventListener('click', onFinalClick));
 

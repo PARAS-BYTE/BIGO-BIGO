@@ -962,12 +962,23 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     swipeZone.appendChild(swipeTrack);
     wrapper.appendChild(swipeZone);
 
-    // Subtle floating "Happy Birthday!" party-popper burst caption above the cake
-    const popperBanner = document.createElement('p');
-    popperBanner.className =
-      'fixed left-1/2 top-[18%] -translate-x-1/2 z-20 pointer-events-none font-display text-2xl sm:text-3xl font-bold text-[#ffe6a3] drop-shadow-[0_4px_18px_rgba(244,201,122,0.55)] opacity-0 scale-75 whitespace-nowrap';
-    popperBanner.textContent = 'Make a wish';
-    wrapper.appendChild(popperBanner);
+    const birthdayCheer = document.createElement('div');
+    birthdayCheer.className = 'cake-birthday-cheer fixed left-1/2 top-[12%] z-20 pointer-events-none grid w-[min(92vw,580px)] -translate-x-1/2 grid-cols-3 justify-items-center gap-2 opacity-0 sm:grid-cols-5';
+    birthdayCheer.style.display = 'none';
+    ['Maya', 'Yukti', 'Reena', 'Disha', 'Sneha'].forEach((name) => {
+      const friend = document.createElement('div');
+      friend.className = 'flex flex-col items-center gap-1 text-center';
+      const face = document.createElement('img');
+      face.src = `/people/${name.toLowerCase()}.PNG`;
+      face.alt = name;
+      face.className = 'h-10 w-10 rounded-full border-2 border-[#f0bd78] object-cover shadow-lg sm:h-12 sm:w-12';
+      const wish = document.createElement('span');
+      wish.className = 'rounded-full border border-[#f0bd78]/50 bg-[#261820]/85 px-2 py-1 font-display text-[9px] leading-tight text-[#fff2de] sm:text-[11px]';
+      wish.textContent = 'Happy Birthday!';
+      friend.append(face, wish);
+      birthdayCheer.appendChild(friend);
+    });
+    wrapper.appendChild(birthdayCheer);
 
     // --- Short Floating Hint while swiping vertically ---
     const swipePromptText = document.createElement('p');
@@ -996,7 +1007,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
       if (lightsOn) {
         guideStage = 'blow';
-        guideText.textContent = 'Make a wish';
+        guideText.textContent = 'Make a wish, then tap me to blow';
         photoGuide.setAttribute('aria-label', 'Tap Tammana to blow the candles');
         lightsToggleBtn.textContent = 'Turn off lights';
         bulbImgs.forEach((img, idx) => {
@@ -1086,7 +1097,6 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       blowBtn.disabled = true;
       blowBtn.textContent = 'Blowing out candles...';
       guideStage = 'busy';
-      photoGuide.disabled = true;
       guideText.textContent = 'Watch the candles';
       ctx.setPhase('blowing');
 
@@ -1195,8 +1205,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
       cuttingPhaseActive = false;
       ctx.setPhase('cutting');
       guideStage = 'busy';
-      photoGuide.disabled = true;
       guideText.textContent = 'Watch the slice';
+      birthdayCheer.style.display = 'grid';
+      gsap.fromTo(birthdayCheer, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out' });
 
       // Hide swipe overlay & 3D dotted guide
       gsap.to([swipeZone, swipePromptText], {
@@ -1273,30 +1284,10 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           },
           '<'
         )
-        // Small "Happy Birthday!" party-popper burst
+        // A small celebration as the slice reaches its plate.
         .call(() => {
           spawnConfettiBurst(isPortrait ? 38 : 54);
           playCelebrationPopSound(ctx.audio.getState().muted);
-          gsap.fromTo(
-            popperBanner,
-            { opacity: 0, scale: 0.65, y: 14 },
-            {
-              opacity: 1,
-              scale: 1,
-              y: 0,
-              duration: 0.45,
-              ease: 'power2.out',
-              onComplete: () => {
-                gsap.to(popperBanner, {
-                  opacity: 0,
-                  y: -16,
-                  duration: 0.6,
-                  delay: 1.3,
-                  ease: 'power2.in',
-                });
-              },
-            }
-          );
         })
         // Show floating Continue button
         .call(() => {
@@ -1425,6 +1416,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         gsap.fromTo(swipeZone, { scale: 1 }, { scale: 1.08, duration: 0.22, yoyo: true, repeat: 1 });
       }
       else if (guideStage === 'continue') onSlicedContinue();
+      else if (guideStage === 'busy') {
+        guideText.textContent = sliceCompleted ? 'Wait for the slice to finish' : 'Wait for the candles to go out';
+      }
     };
     photoGuide.addEventListener('click', onPhotoGuideClick);
     cleanupDomListeners.push(() => photoGuide.removeEventListener('click', onPhotoGuideClick));
