@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --space-navy: #050816;
+    --space-indigo: #0d1330;
+    --space-violet: #6d4aff;
+    --space-lavender: #c4b5fd;
+    --space-gold: #f4c97a;
+    --space-starlight: #f8f6f0;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--space-navy);
+    color: var(--space-starlight);
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  /* Deep-space ambient radial vignette (pure CSS backdrop behind WebGL) */
+  .space-backdrop {
+    background:
+      radial-gradient(ellipse 75% 55% at 50% 25%, rgba(68, 43, 145, 0.28) 0%, rgba(13, 19, 48, 0.14) 55%, rgba(5, 8, 22, 0) 100%),
+      radial-gradient(ellipse 55% 45% at 80% 85%, rgba(244, 201, 122, 0.08) 0%, rgba(5, 8, 22, 0) 70%),
+      linear-gradient(180deg, #050816 0%, #090e24 52%, #06091a 100%);
+  }
+
+  /*
+   * Midnight glassmorphism surface without heavy backdrop-filter over WebGL
+   * (prevents software-WebGL frame stalls while preserving crisp frosted depth).
+   */
+  .glass-card {
+    background: linear-gradient(
+      155deg,
+      rgba(24, 31, 68, 0.84) 0%,
+      rgba(13, 18, 43, 0.88) 60%,
+      rgba(19, 22, 54, 0.86) 100%
+    );
+    border: 1px solid rgba(244, 201, 122, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 231, 0.14),
+      0 20px 50px rgba(3, 5, 16, 0.62),
+      0 0 28px rgba(109, 74, 255, 0.12);
+  }
+
+  .glass-button-secondary {
+    background: linear-gradient(
+      160deg,
+      rgba(27, 34, 74, 0.84) 0%,
+      rgba(15, 20, 48, 0.88) 100%
+    );
+    border: 1px solid rgba(196, 181, 253, 0.26);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 8px 24px rgba(3, 5, 16, 0.45);
+  }
+
+  .gold-cta {
+    background: linear-gradient(135deg, #f7d694 0%, #e8b55d 100%);
+    color: #0b0e1e;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 240, 0.6),
+      0 10px 28px rgba(244, 201, 122, 0.28),
+      0 4px 12px rgba(5, 8, 22, 0.5);
+  }
+
+  .gold-cta:hover {
+    background: linear-gradient(135deg, #fce2aa 0%, #efc06d 100%);
+  }
+
+  .typing-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1.05em;
+    margin-left: 3px;
+    vertical-align: -0.15em;
+    background-color: #f4c97a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-cursor {
+    opacity: 0.7;
+  }
+}

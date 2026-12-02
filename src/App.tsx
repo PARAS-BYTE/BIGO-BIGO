@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { CONFIG } from './config';
+import { loadCdnLibraries } from './lib/cdnLibs';
+import { AudioManager, type AudioState } from './engine/audioManager';
+import { ChapterManager, type ChapterDefinition } from './engine/chapterManager';
+import { getInitialChapterFromSearch } from './engine/chapterLogic';
+import { createChapter0Gate } from './chapters/chapter0Gate';
+import { createChapter1Opening } from './chapters/chapter1Opening';
+import { createChapter2Universe } from './chapters/chapter2Universe';
+import { createChapter4CakeCeremony } from './chapters/chapter4CakeCeremony';
+import { createChapter5Distribution } from './chapters/chapter5Distribution';
+import { createChapter3Placeholder } from './chapters/chapter3Placeholder';
+
+/**
+ * Ordered Chapter Registry:
+ * Adding new chapters later is as simple as appending or replacing entries here.
+ */
+const CHAPTERS: ChapterDefinition[] = [
+  { id: 'gate', label: 'Gate', create: createChapter0Gate },
+  { id: 'opening-lines', label: 'Opening Lines', create: createChapter1Opening },
+  { id: 'enter-universe', label: 'Enter the Universe', create: createChapter2Universe },
+  { id: 'cake-ceremony', label: 'Cake Ceremony', create: createChapter4CakeCeremony },
+  { id: 'cake-distribution', label: 'Cake Distribution', create: createChapter5Distribution },
+  { id: 'next-chapter', label: 'Next Chapter', create: createChapter3Placeholder },
+];
+
+export default function App() {
+  const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const overlayHostRef = useRef<HTMLDivElement | null>(null);
+  const managerRef = useRef<ChapterManager | null>(null);
+  const audioRef = useRef<AudioManager | null>(null);
+
+  const [activeChapter, setActiveChapter] = useState<number>(0);
+  const [audioState, setAudioState] = useState<AudioState>({
+    started: false,
+    muted: false,
+    source: 'idle',
+  });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [ready, setReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const audio = new AudioManager(CONFIG.musicUrl);
+    audioRef.current = audio;
+    const unsubscribeAudio = audio.subscribe((state) => {
+      if (!cancelled) setAudioState(state);
+    });
+
+    loadCdnLibraries()
+      .then((libs) => {
+        if (cancelled) return;
+        const canvasHost = canvasHostRef.current;
+        const overlayHost = overlayHostRef.current;
+        if (!canvasHost || !overlayHost) return;
+
+        audio.setGsap(libs.gsap);
+
+        const manager = new ChapterManager({
+          chapters: CHAPTERS,
+          config: CONFIG,
+          libs,
+          audio,
+          canvasHost,
+          overlayHost,
+          onChapterChange: (idx) => {
+            if (!cancelled) setActiveChapter(idx);
+          },
+        });
+        managerRef.current = manager;
+        setReady(true);
+
+        const initialIdx = getInitialChapterFromSearch(window.location.search, CHAPTERS.length);
+        manager.goTo(initialIdx, true);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : 'Could not load 3D & animation libraries. Please refresh.'
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribeAudio();
+      managerRef.current?.destroy();
+      managerRef.current = null;
+      audio.destroy();
+      audioRef.current = null;
+    };
+  }, []);
+
+  const handleToggleMute = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.toggleMute();
+  };
+
+  const handleDotClick = (index: number) => {
+    if (index > 0 && audioRef.current && !audioRef.current.getState().started) {
+      audioRef.current.start();
+    }
+    managerRef.current?.goTo(index);
+  };
+
+  return (
+    <main className="space-backdrop relative w-full h-[100dvh] overflow-hidden select-none">
+      {/* Isolated WebGL Canvas Host (managed strictly by Chapter init/destroy) */}
+      <div
+        ref={canvasHostRef}
+        data-testid="canvas-host"
+        className="absolute inset-0 z-0 pointer-events-none"
+      />
+
+      {/* Chapter Semantic DOM Overlay Host */}
+      <div
+        ref={overlayHostRef}
+        data-testid="overlay-host"
+        className="absolute inset-0 z-10"
+      />
+
+      {/* Always-visible Mute / Unmute Music Button (top-right, >=44px touch target) */}
+      <button
+        type="button"
+        onClick={handleToggleMute}
+        aria-label={audioState.muted ? 'Unmute music' : 'Mute music'}
+        aria-pressed={audioState.muted}
+        className="glass-button-secondary fixed top-4 right-4 sm:top-6 sm:right-6 z-30 min-w-[44px] min-h-[44px] px-3.5 rounded-full flex items-center justify-center gap-2 text-xs font-semibold text-[#f8f6f0] hover:border-[#f4c97a]/55 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]"
+      >
+        {audioState.muted ? (
+          <VolumeX className="w-4 h-4 text-[#c4b5fd]" aria-hidden="true" />
+        ) : (
+          <Volume2 className="w-4 h-4 text-[#f4c97a]" aria-hidden="true" />
+        )}
+        <span className="hidden sm:inline whitespace-nowrap">
+          {audioState.muted ? 'Muted' : 'Sound'}
+        </span>
+      </button>
+
+      {/* Subtle Loading / Error Fallback */}
+      {!ready && !loadError && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+          <p className="font-display text-sm tracking-wide text-[#c4b5fd]">
+            Aligning the stars...
+          </p>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center px-6">
+          <div className="glass-card max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-3">
+            <h1 className="font-display text-xl font-semibold text-[#f8f6f0]">
+              Starfield paused
+            </h1>
+            <p className="text-sm text-[#d4d8ee]">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="gold-cta min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Small Bottom Progress Dots (compact, thumb-reachable, accessible) */}
+      <nav
+        aria-label="Chapter progress"
+        className="fixed bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5"
+      >
+        {CHAPTERS.map((chapter, idx) => {
+          const isCurrent = idx === activeChapter;
+          return (
+            <button
+              key={chapter.id}
+              type="button"
+              onClick={() => handleDotClick(idx)}
+              aria-label={`Chapter ${idx}: ${chapter.label}`}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#f4c97a]"
+            >
+              <span
+                className={`block rounded-full transition-all duration-300 ${
+                  isCurrent
+                    ? 'w-6 h-2 bg-[#f4c97a] shadow-[0_0_12px_rgba(244,201,122,0.7)]'
+                    : 'w-2 h-2 bg-[#c4b5fd]/40 hover:bg-[#c4b5fd]/80'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </nav>
+    </main>
+  );
+}
