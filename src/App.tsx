@@ -30,9 +30,7 @@ export default function App() {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const overlayHostRef = useRef<HTMLDivElement | null>(null);
   const managerRef = useRef<ChapterManager | null>(null);
-  const audioRef = useRef<AudioManager | null>(null);
 
-  const [activeChapter, setActiveChapter] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
   const [unlocked, setUnlocked] = useState(() => window.sessionStorage.getItem('birthday-unlocked') === 'yes');
@@ -43,7 +41,6 @@ export default function App() {
     if (!unlocked) return;
     let cancelled = false;
     const audio = new AudioManager(CONFIG.musicUrl);
-    audioRef.current = audio;
 
     loadCdnLibraries()
       .then(async (libs) => {
@@ -65,9 +62,7 @@ export default function App() {
           audio,
           canvasHost,
           overlayHost,
-          onChapterChange: (idx) => {
-            if (!cancelled) setActiveChapter(idx);
-          },
+          onChapterChange: () => undefined,
         });
         managerRef.current = manager;
         setReady(true);
@@ -90,7 +85,6 @@ export default function App() {
       managerRef.current?.destroy();
       managerRef.current = null;
       audio.destroy();
-      audioRef.current = null;
     };
   }, [unlocked]);
 
@@ -119,13 +113,6 @@ export default function App() {
     }
     window.sessionStorage.setItem('birthday-unlocked', 'yes');
     setUnlocked(true);
-  };
-
-  const handleDotClick = (index: number) => {
-    if (index > 0 && audioRef.current && !audioRef.current.getState().started) {
-      audioRef.current.start();
-    }
-    managerRef.current?.goTo(index);
   };
 
   if (!unlocked) {
@@ -195,33 +182,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Small Bottom Progress Dots (compact, thumb-reachable, accessible) */}
-      <nav
-        aria-label="Chapter progress"
-        className="fixed bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5"
-      >
-        {CHAPTERS.map((chapter, idx) => {
-          const isCurrent = idx === activeChapter;
-          return (
-            <button
-              key={chapter.id}
-              type="button"
-              onClick={() => handleDotClick(idx)}
-              aria-label={`Chapter ${idx}: ${chapter.label}`}
-              aria-current={isCurrent ? 'step' : undefined}
-              className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#f0bd78]"
-            >
-              <span
-                className={`block rounded-full transition-all duration-300 ${
-                  isCurrent
-                    ? 'w-6 h-2 bg-[#f0bd78]'
-                    : 'w-2 h-2 bg-[#dfc4af]/35 hover:bg-[#dfc4af]/75'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </nav>
     </main>
   );
 }

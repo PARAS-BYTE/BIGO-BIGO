@@ -46,17 +46,17 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     const photoButtons: HTMLButtonElement[] = [];
 
     const lightbox = document.createElement('div');
-    lightbox.className = 'memory-lightbox fixed inset-0 z-40 flex items-center justify-center bg-[#100b13]/90 px-4 py-8';
+    lightbox.className = 'memory-lightbox fixed inset-0 z-40 flex items-center justify-center bg-[#100b13]/95 px-3 py-6 sm:px-6';
     lightbox.setAttribute('role', 'dialog');
     lightbox.setAttribute('aria-modal', 'true');
     lightbox.setAttribute('aria-label', 'Photo and memory');
     lightbox.style.display = 'none';
     const lightboxFrame = document.createElement('div');
-    lightboxFrame.className = 'memory-photo-frame relative flex w-full max-w-[520px] flex-col items-center rounded-[5px] bg-[#f3e8d5] p-3 pb-5 sm:p-4 sm:pb-6';
+    lightboxFrame.className = 'memory-photo-frame relative flex w-full max-w-[760px] flex-col items-center rounded-2xl border border-[#f0bd78]/60 bg-[#362631] p-3 pt-14 sm:p-5 sm:pt-16';
     const lightboxImage = document.createElement('img');
-    lightboxImage.className = 'max-h-[62dvh] w-full bg-[#281c27] object-contain';
+    lightboxImage.className = 'h-[min(58dvh,520px)] w-full rounded-lg bg-[#1d1720] object-contain';
     const lightboxCaption = document.createElement('p');
-    lightboxCaption.className = 'px-2 pt-4 text-center font-display text-base leading-snug text-[#442c32] sm:text-xl';
+    lightboxCaption.className = 'px-2 pt-3 text-center font-display text-base leading-snug text-[#fff2de] sm:text-xl';
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'absolute right-3 top-3 flex min-h-11 items-center justify-center rounded-full bg-[#2b1b28]/90 px-4 font-display text-sm text-[#fff2de] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';

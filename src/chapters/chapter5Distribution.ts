@@ -504,9 +504,9 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
       const portrait = document.createElement('img');
       portrait.src = `/people/${personName.toLowerCase()}.PNG`;
       portrait.alt = '';
-      portrait.className = 'h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover border-2 border-[#f3d4a1] shadow-[0_0_0_4px_rgba(57,32,38,0.8),0_9px_24px_rgba(0,0,0,0.55)]';
+      portrait.className = 'h-8 w-8 sm:h-14 sm:w-14 rounded-full object-cover border-2 border-[#f3d4a1] shadow-[0_0_0_4px_rgba(57,32,38,0.8),0_9px_24px_rgba(0,0,0,0.55)]';
       const nameLabel = document.createElement('span');
-      nameLabel.className = 'rounded-full bg-[#241820]/85 px-2.5 py-0.5 text-[11px] sm:text-xs text-[#fff2de] shadow-lg';
+      nameLabel.className = 'rounded-full bg-[#241820]/85 px-1.5 py-0.5 text-[9px] sm:px-2.5 sm:text-xs text-[#fff2de] shadow-lg';
       nameLabel.textContent = personName;
       tagBtn.append(portrait, nameLabel);
       tagBtn.setAttribute('aria-label', placement.isHero ? `Open ${placement.label} slice` : `Read note from ${placement.label}`);
@@ -770,11 +770,11 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
           }
 
           // Project 3D anchor just above each slice into 2D screen coordinates for the floating tag
-          const anchorY = node.placement.isHero ? 1.18 : 1.08;
+          const anchorY = node.placement.isHero ? 0.72 : 0.62;
           projVec.set(
-            node.group.position.x * (node.landed ? 1.48 : 1),
+            node.group.position.x,
             node.group.position.y + anchorY,
-            node.group.position.z * (node.landed ? 1.48 : 1)
+            node.group.position.z
           );
           projVec.project(camera);
 
@@ -782,23 +782,11 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
           const screenY = (-projVec.y * 0.5 + 0.5) * ch;
 
           // Clamp gently inside viewport padding so edge friend tags never clip on narrow 390px phones
-          const padX = 42;
+          const padX = cw <= 540 ? 26 : 42;
           const clampedX = Math.max(padX, Math.min(cw - padX, screenX));
-          const clampedY = Math.max(88, Math.min(ch - 76, screenY));
-
-          if (cw <= 540) {
-            const mobileSeats = [
-              [0.19, 0.28], [0.16, 0.43], [0.19, 0.58],
-              [0.81, 0.28], [0.84, 0.43], [0.81, 0.58],
-              [0.5, 0.73],
-            ];
-            const [seatX, seatY] = mobileSeats[i];
-            node.tagBtn.style.left = `${seatX * cw}px`;
-            node.tagBtn.style.top = `${seatY * ch}px`;
-          } else {
-            node.tagBtn.style.left = `${clampedX}px`;
-            node.tagBtn.style.top = `${clampedY}px`;
-          }
+          const clampedY = Math.max(70, Math.min(ch - 85, screenY));
+          node.tagBtn.style.left = `${clampedX}px`;
+          node.tagBtn.style.top = `${clampedY}px`;
         }
 
         managed.renderer.render(scene, camera);

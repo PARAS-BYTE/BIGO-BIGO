@@ -516,7 +516,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
     // 10. Composite 3D Glowing Wish Lantern (starts hidden until wish card transforms)
     const lanternGroup = new THREE.Group();
-    lanternGroup.position.set(0, 1.55, 1.2);
+    lanternGroup.position.set(0, isPortrait ? 2.8 : 1.55, 1.2);
     lanternGroup.scale.set(0.01, 0.01, 0.01);
     lanternGroup.visible = false;
 
@@ -792,7 +792,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const wishCard = document.createElement('div');
     wishCard.setAttribute('data-testid', 'wish-lantern-card');
     wishCard.className =
-      'glass-card pointer-events-auto w-full max-w-[350px] sm:max-w-[440px] rounded-3xl px-6 py-7 sm:px-8 sm:py-8 text-center flex flex-col items-center gap-3.5';
+      'glass-card pointer-events-auto w-full max-w-[350px] sm:max-w-[440px] rounded-3xl px-6 py-6 sm:px-8 sm:py-8 text-center flex flex-col items-center gap-3.5';
     wishCard.innerHTML = `
       <p class="text-xs sm:text-sm font-semibold tracking-wide text-[#f0bd78]">A wish for you</p>
       <p class="font-display text-lg sm:text-xl leading-snug text-[#fff2de] [text-wrap:balance]">“${displayWish.replace(/</g, '&lt;').replace(/>/g, '&gt;')}”</p>
@@ -801,8 +801,8 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const releaseBtn = document.createElement('button');
     releaseBtn.type = 'button';
     releaseBtn.className =
-      'gold-cta mt-1 min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
-    releaseBtn.innerHTML = '<svg aria-hidden="true" class="mx-auto h-10 w-10" viewBox="0 0 48 48" fill="none"><path d="M15 10h18l3 7-3 18H15l-3-18 3-7Z" fill="#e18d55" stroke="#552b32" stroke-width="2"/><path d="M15 17h18M15 35h18M24 35v8m-4 0h8M20 10V6h8v4" stroke="#552b32" stroke-width="2" stroke-linecap="round"/><path d="M21 23c0-2 3-4 3-6 0 3 4 5 4 8a4 4 0 0 1-8 0c0-1 .4-1.5 1-2Z" fill="#ffe2a2"/></svg><span class="block mt-1">Tap the lantern to release it</span>';
+      'wish-lantern-button mt-1 flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border border-[#f0bd78] bg-[#402536] px-5 py-3 font-display font-semibold text-sm text-[#fff2de] shadow-[0_12px_32px_rgba(0,0,0,0.35)] cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    releaseBtn.innerHTML = '<svg aria-hidden="true" class="h-20 w-20 shrink-0" viewBox="0 0 48 48" fill="none"><path d="M15 10h18l3 7-3 18H15l-3-18 3-7Z" fill="#ffb866" stroke="#ffe4ad" stroke-width="2"/><path d="M15 17h18M15 35h18M24 35v8m-4 0h8M20 10V6h8v4" stroke="#6a3437" stroke-width="2" stroke-linecap="round"/><path d="M21 23c0-2 3-4 3-6 0 3 4 5 4 8a4 4 0 0 1-8 0c0-1 .4-1.5 1-2Z" fill="#fff9d8"/></svg><span class="block">Tap the lantern to release it</span>';
     releaseBtn.setAttribute('aria-label', 'Tap the lantern to release it');
     wishCard.appendChild(releaseBtn);
     wishStage.appendChild(wishCard);
@@ -1177,7 +1177,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       tl.to(
         lanternGroup.scale,
-        { x: 1, y: 1, z: 1, duration: 0.55, ease: 'power2.out' },
+        { x: isPortrait ? 2.2 : 1.4, y: isPortrait ? 2.2 : 1.4, z: isPortrait ? 2.2 : 1.4, duration: 0.55, ease: 'power2.out' },
         0.38
       );
 
@@ -1191,12 +1191,12 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
           duration: 6.2,
           ease: 'power1.inOut',
         },
-        0.55
+        1.1
       );
       tl.to(
         lanternGroup.scale,
         { x: 0.16, y: 0.16, z: 0.16, duration: 6.0, ease: 'power1.inOut' },
-        0.75
+        1.1
       );
 
       // Smoothly shift camera down to reveal the magical night garden + moon

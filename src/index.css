@@ -175,7 +175,6 @@
     .seated-portrait::before { width: 3.5rem; height: 3.8rem; }
     .gate-heading { font-size: clamp(2.5rem, 10vw, 3.6rem); line-height: 1.08; }
   }
-  @media (max-width: 639px) { nav[aria-label="Chapter progress"] { display: none; } }
 
   .gate-content { position: relative; }
   .gate-heading {
@@ -215,8 +214,6 @@
   .gate-button:focus-visible { outline: 2px solid #fff2de; outline-offset: 4px; }
   .gate-button:disabled { cursor: default; opacity: .65; }
 
-  body[data-chapter="0"] nav[aria-label="Chapter progress"],
-  body[data-chapter="2"] nav[aria-label="Chapter progress"] { display: none; }
 
   .universe-reveal {
     display: flex;
