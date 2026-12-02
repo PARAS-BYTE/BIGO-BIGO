@@ -44,9 +44,12 @@ export default function App() {
 
     loadCdnLibraries()
       .then(async (libs) => {
-        await Promise.all([
-          document.fonts.load('100px "The Wildeast"'),
-          document.fonts.load('100px "Matcha Style"'),
+        await Promise.race([
+          Promise.all([
+            document.fonts.load('100px "The Wildeast"'),
+            document.fonts.load('100px "Matcha Style"'),
+          ]),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
         ]).catch(() => undefined);
         if (cancelled) return;
         const canvasHost = canvasHostRef.current;

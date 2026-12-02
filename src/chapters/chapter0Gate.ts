@@ -87,23 +87,22 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     ctx.overlayHost.appendChild(wrapper);
 
     if (!prefersReduced) {
-      gsap.set(content, { opacity: 0 });
+      gsap.fromTo(content, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out' });
       const guideBounds = startBtn.getBoundingClientRect();
       const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
-      const centerOffsetY = window.innerHeight / 2 - (guideBounds.top + guideBounds.height / 2);
+      const centerOffsetY = window.innerHeight / 2 - (guideBounds.top + guideBounds.height / 2) + 84;
       gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1 });
       introTl = gsap.timeline();
       introTl
-        .to({}, { duration: 6.2 })
+        .to({}, { duration: 2.2 })
         .call(() => { guideText.textContent = "I'm moving to my corner now."; })
-        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.2, ease: 'power3.inOut' }, '+=0.45')
+        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.0, ease: 'power3.inOut' }, '+=0.35')
         .call(() => {
           guideText.textContent = 'Tap me to begin';
           startBtn?.classList.add('gate-guide-ready');
           introReady = true;
           ctx.setPhase('ready');
-        })
-        .to(content, { opacity: 1, duration: 0.7, ease: 'power2.out' }, '-=0.25');
+        });
       ctx.setPhase('guide');
     } else {
       ctx.setPhase('ready');
