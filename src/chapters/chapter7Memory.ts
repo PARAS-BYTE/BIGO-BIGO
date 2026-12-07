@@ -30,7 +30,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     let changing = false;
 
     root = document.createElement('section');
-    root.className = 'memory-gallery relative flex h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8';
+    root.className = 'memory-gallery relative flex h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden px-4 pt-6 pb-24 sm:px-8 sm:py-8';
     root.setAttribute('aria-label', 'Photo memories');
     const stars = document.createElement('div');
     stars.className = 'memory-gallery-stars pointer-events-none absolute inset-0';

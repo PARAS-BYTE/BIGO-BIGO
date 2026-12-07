@@ -59,7 +59,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     wrapper.setAttribute('aria-label', 'A personal invitation');
 
     const content = document.createElement('div');
-    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center';
+    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center -translate-y-12 sm:-translate-y-6';
 
     const heading = document.createElement('h1');
     heading.className = 'gate-heading';
@@ -67,7 +67,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
 
     startBtn = document.createElement('button');
     startBtn.type = 'button';
-    startBtn.className = 'gate-guide-button cake-photo-guide fixed right-3 sm:right-8 z-20 pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#f0bd78]/65 bg-[#271820]/95 p-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0bd78]';
+    startBtn.className = 'glass-button-secondary gate-guide-button cake-photo-guide fixed right-3 sm:right-8 z-20 pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#f4c97a]/55 p-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.78)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
     startBtn.setAttribute('aria-label', 'Begin the birthday journey');
     const guidePhoto = document.createElement('img');
     guidePhoto.src = '/people/tammana.PNG';
@@ -87,16 +87,18 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     ctx.overlayHost.appendChild(wrapper);
 
     if (!prefersReduced) {
-      gsap.fromTo(content, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out' });
+      gsap.fromTo(content, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' });
       const guideBounds = startBtn.getBoundingClientRect();
       const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
-      const centerOffsetY = window.innerHeight / 2 - (guideBounds.top + guideBounds.height / 2) + 84;
-      gsap.set(startBtn, { x: centerOffsetX, y: centerOffsetY, scale: 1 });
+      // Keep the mate cleanly in the lower area so it never overlaps the center heading on mobile
+      const liftY = -Math.min(54, window.innerHeight * 0.08);
+      gsap.set(startBtn, { x: centerOffsetX, y: liftY, scale: 1, opacity: 0 });
       introTl = gsap.timeline();
       introTl
-        .to({}, { duration: 2.2 })
+        .to(startBtn, { opacity: 1, duration: 0.65, ease: 'power2.out' })
+        .to({}, { duration: 1.8 })
         .call(() => { guideText.textContent = "I'm moving to my corner now."; })
-        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.0, ease: 'power3.inOut' }, '+=0.35')
+        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.05, ease: 'power3.inOut' }, '+=0.3')
         .call(() => {
           guideText.textContent = 'Tap me to begin';
           startBtn?.classList.add('gate-guide-ready');

@@ -34,6 +34,9 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState<boolean>(false);
   const [unlocked, setUnlocked] = useState(() => window.sessionStorage.getItem('birthday-unlocked') === 'yes');
+  const [dob, setDob] = useState<string>(
+    () => window.sessionStorage.getItem('birthday-dob') || CONFIG.birthdayDate
+  );
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState(false);
 
@@ -60,7 +63,7 @@ export default function App() {
 
         const manager = new ChapterManager({
           chapters: CHAPTERS,
-          config: CONFIG,
+          config: { ...CONFIG, birthdayDate: dob },
           libs,
           audio,
           canvasHost,
@@ -89,7 +92,7 @@ export default function App() {
       managerRef.current = null;
       audio.destroy();
     };
-  }, [unlocked]);
+  }, [unlocked, dob]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -104,17 +107,26 @@ export default function App() {
 
   const unlock = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (password !== '1199') {
+    const cleaned = password.trim();
+    const match = /^0912(\d{4})$/.exec(cleaned);
+    const birthYear = match ? Number.parseInt(match[1], 10) : 0;
+    const currentYear = new Date().getFullYear();
+
+    if (!match || birthYear < 1940 || birthYear > currentYear) {
       setPasswordError(true);
       setPassword('');
       return;
     }
+
+    const resolvedDob = `${match[1]}-12-09`;
     // The submit gesture is required by browsers before they allow fullscreen.
     if (document.fullscreenEnabled && !document.fullscreenElement) {
       (document.activeElement as HTMLElement | null)?.blur();
       void document.documentElement.requestFullscreen().catch(() => undefined);
     }
+    window.sessionStorage.setItem('birthday-dob', resolvedDob);
     window.sessionStorage.setItem('birthday-unlocked', 'yes');
+    setDob(resolvedDob);
     setUnlocked(true);
   };
 
@@ -124,19 +136,26 @@ export default function App() {
         <form onSubmit={unlock} className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
           <h1 className="font-display text-4xl leading-tight text-[#fff2de] sm:text-5xl">For Tammana</h1>
           <p className="text-base leading-relaxed text-[#e7cbb2]">A little world is waiting for you.</p>
-          <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">Enter the password</label>
+          <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">
+            Enter your birthday (DDMMYYYY)
+          </label>
           <input
             id="birthday-password"
             type="password"
             inputMode="numeric"
             autoComplete="off"
-            maxLength={4}
+            maxLength={8}
+            placeholder="0912YYYY"
             value={password}
             onChange={(event) => { setPassword(event.target.value); setPasswordError(false); }}
-            className="min-h-[52px] w-full rounded-xl border border-[#eabf89]/55 bg-[#241720]/85 px-4 text-center font-display text-2xl tracking-[0.3em] text-[#fff2de] outline-none focus-visible:border-[#ffe0aa] focus-visible:ring-2 focus-visible:ring-[#f0bd78]/55"
+            className="min-h-[52px] w-full rounded-xl border border-[#f4c97a]/45 bg-[#0a0a0f]/90 px-4 text-center font-display text-2xl tracking-[0.22em] text-[#fff2de] placeholder:text-[#9ca0ad]/55 outline-none focus-visible:border-[#ffe0aa] focus-visible:ring-2 focus-visible:ring-[#f4c97a]/55"
           />
-          {passwordError && <p role="alert" className="text-sm text-[#ffe0aa]">That password did not work. Try again.</p>}
-          <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
+          {passwordError && (
+            <p role="alert" className="text-sm text-[#ffe0aa]">
+              Enter 0912 followed by your 4-digit birth year.
+            </p>
+          )}
+          <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
         </form>
       </main>
     );
