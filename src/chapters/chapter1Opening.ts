@@ -167,7 +167,7 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
       ctx.nextChapter();
     };
 
-    const fullChatMsg = 'I was going to send you an ordinary birthday message...';
+    const fullChatMsg = `Happy Birthday ${friendName}! 🗣️`;
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ctx.setPhase('typing');
 
