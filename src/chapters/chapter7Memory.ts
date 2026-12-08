@@ -196,6 +196,32 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     ageLine.textContent = ageToday(ctx.config.birthdayDate);
     finalStage.appendChild(ageLine);
 
+    const finalNoteCard = document.createElement('div');
+    finalNoteCard.className =
+      'glass-card w-full max-w-[680px] rounded-2xl px-4 py-4 sm:px-6 sm:py-5 text-left flex flex-col gap-2.5';
+    const finalNoteTitle = document.createElement('p');
+    finalNoteTitle.className = 'font-display text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#f4c97a]';
+    finalNoteTitle.textContent = 'Last Note · Wrapping Up';
+    finalNoteCard.appendChild(finalNoteTitle);
+
+    const finalPointers = [
+      "dekh yaar yeah photo chura lie mene teri uske lie sorry but tere lie hi kiya that's okay",
+      'and photo to achi wali kuch or bhi thi purani mere paas teri pr ab vo ghr pe stored hai drive me',
+      'Phone me recharge nhi tha call krne ka',
+      'BTW Happy Birthday',
+      'Partyyy bhai bhai partieee',
+    ];
+    const finalList = document.createElement('ol');
+    finalList.className = 'flex flex-col gap-1.5 text-xs sm:text-sm leading-relaxed text-[#f8f6f0]';
+    finalPointers.forEach((line, idx) => {
+      const li = document.createElement('li');
+      li.className = 'flex items-start gap-2';
+      li.innerHTML = `<span class="font-display font-bold text-[#f4c97a] shrink-0">${idx + 1}.</span><span>${line}</span>`;
+      finalList.appendChild(li);
+    });
+    finalNoteCard.appendChild(finalList);
+    finalStage.appendChild(finalNoteCard);
+
     const guide = document.createElement('button');
     guide.type = 'button';
     guide.className = 'glass-button-secondary cake-photo-guide absolute right-3 sm:right-8 z-20 flex items-center gap-2 rounded-2xl border border-[#f4c97a]/55 p-2 pr-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.75)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
@@ -270,6 +296,8 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
             gsap.fromTo(sharedFrame, { opacity: 0, scale: 0.9, rotation: -6 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.65, delay: 0.35, ease: 'back.out(1.4)' });
             gsap.fromTo(peopleGrid.children, { opacity: 0, y: 14, scale: 0.88 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.07, delay: 0.45, ease: 'back.out(1.4)' });
             gsap.fromTo(ageLine, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55, delay: 0.75, ease: 'power2.out' });
+            gsap.fromTo(finalNoteCard, { opacity: 0, y: 14, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, delay: 0.9, ease: 'power3.out' });
+            gsap.fromTo(finalList.children, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.1, delay: 1.05, ease: 'power2.out' });
           }
         },
       });
