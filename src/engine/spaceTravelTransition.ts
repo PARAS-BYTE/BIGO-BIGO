@@ -177,18 +177,6 @@ export function startSpaceTravelTransition(
     context.fillStyle = coreGlow;
     context.fillRect(0, 0, width, height);
 
-    // Subtle glowing reticle ring tracks pointer smoothly
-    context.save();
-    context.translate(centerX, centerY);
-    context.rotate(progress * Math.PI * (boosted ? 2.2 : 1.0));
-    context.strokeStyle = `rgba(240, 189, 120, ${warpIntensity * 0.36})`;
-    context.lineWidth = 1.25;
-    context.setLineDash([12, 10]);
-    context.beginPath();
-    context.arc(0, 0, 32 + warpIntensity * 32, 0, Math.PI * 2);
-    context.stroke();
-    context.restore();
-
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
       const travel = (star.depth + progress * star.speed * (boosted ? 2.3 : 1.9)) % 1;
