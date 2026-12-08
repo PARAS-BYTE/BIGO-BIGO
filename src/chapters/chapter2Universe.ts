@@ -307,7 +307,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
 
     asteroidButton = document.createElement('button');
     asteroidButton.type = 'button';
-    asteroidButton.className = 'asteroid-memory-trigger opacity-0 pointer-events-none';
+    asteroidButton.className = 'asteroid-memory-trigger pulse-halo opacity-0 pointer-events-none';
     asteroidButton.setAttribute('aria-label', 'Reveal a small memory');
     wrapper.appendChild(asteroidButton);
 
@@ -319,10 +319,10 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     onAsteroidClick = () => {
       if (!memoryNote) return;
       ctx.audio.playSfx('sparkle');
-      ctx.audio.speak(memoryNote.textContent || '');
+      ctx.unlockQuest('orb-memory', 'Star Orb Discovered', 40);
       memoryTl?.kill();
       memoryTl = gsap.timeline()
-        .fromTo(memoryNote, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' })
+        .fromTo(memoryNote, { opacity: 0, y: 10, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' })
         .to(memoryNote, { opacity: 0, y: -6, duration: 0.5, delay: 3.2, ease: 'power2.in' });
     };
     asteroidButton.addEventListener('click', onAsteroidClick);
@@ -416,7 +416,7 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
         .call(() => {
           ctx.setPhase('settled');
           ctx.audio.playSfx('sparkle');
-          ctx.audio.speak(formatBirthdaySubtitle(birthdayDate));
+          ctx.awardXp(30, 'Name Constellation');
           revealContent.classList.remove('pointer-events-none');
           continueBtn?.classList.remove('pointer-events-none');
           asteroidButton?.classList.remove('pointer-events-none');

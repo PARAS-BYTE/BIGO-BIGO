@@ -438,9 +438,17 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
 
     const openPlateCard = (node: PlateNode) => {
       if (destroyed || !tableReady || !node.landed || node.placement.label === 'Ajay') return;
+      const firstRead = !node.visited;
       ctx.audio.playSfx('click');
       node.visited = true;
+      if (firstRead) {
+        ctx.awardXp(node.placement.isHero ? 40 : 20, node.placement.label);
+      }
       updateTableGuide();
+      const allDone = plateNodes.every((plate) => plate.placement.label === 'Ajay' || plate.visited);
+      if (allDone) {
+        ctx.unlockQuest('crew-notes', 'All Crew Wishes Read', 50);
+      }
 
       if (node.placement.isHero) {
         activeNoteNode = null;
@@ -659,7 +667,7 @@ export function createChapter5Distribution(ctx: ChapterContext): ChapterInstance
     masterTl.call(() => {
       topTitle.textContent = "Ajay's slice landed in the dustbin.";
       ctx.audio.playSfx('dustbinDrop');
-      ctx.audio.speak("Oh no, Ajay's slice landed in the dustbin!");
+      ctx.unlockQuest('ajay-prank', "Ajay's Cake Prank", 35);
       ajayNode.tagBtn.style.display = 'none';
       if (fallingCake) gsap.to(fallingCake.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.16 });
       gsap.to(ajayNode.group.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.22 });

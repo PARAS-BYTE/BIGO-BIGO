@@ -85,6 +85,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       () => window.removeEventListener('keydown', onEscape),
     );
 
+    const openedPhotoSet = new Set<number>();
     photos.forEach((photo, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -94,25 +95,35 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       const peg = document.createElement('span');
       peg.className = 'memory-peg pointer-events-none absolute left-1/2 top-[-9px] z-10 h-5 w-3 -translate-x-1/2 rounded-[2px] bg-[#b88750] shadow-md';
       peg.setAttribute('aria-hidden', 'true');
+      const seenStar = document.createElement('span');
+      seenStar.className = 'pointer-events-none absolute right-1.5 bottom-0.5 text-[10px] text-[#b45309] opacity-0 transition-opacity duration-300';
+      seenStar.textContent = '★';
       const image = document.createElement('img');
       image.src = photo.url;
       image.alt = '';
       image.loading = 'eager';
       image.className = 'aspect-[4/5] w-full bg-[#281c27] object-cover';
-      button.append(peg, image);
+      button.append(peg, image, seenStar);
       const onOpen = () => {
         ctx.audio.playSfx('polaroid');
-        ctx.audio.speak(photo.caption);
+        if (!openedPhotoSet.has(index)) {
+          openedPhotoSet.add(index);
+          seenStar.style.opacity = '1';
+          ctx.awardXp(20, `Memory #${index + 1}`);
+          if (openedPhotoSet.size === photos.length) {
+            ctx.unlockQuest('photo-collector', 'Memory Collector', 40);
+          }
+        }
         lightboxImage.src = photo.url;
         lightboxImage.alt = photo.caption;
         lightboxCaption.textContent = photo.caption;
         button.dataset.open = 'true';
         lightbox.style.display = 'flex';
         closeButton.focus();
-        gsap.fromTo(lightboxFrame, { opacity: 0, y: 14, scale: 0.96 }, {
-          opacity: 1, y: 0, scale: 1,
-          duration: reducedMotion ? 0 : 0.35,
-          ease: 'power2.out',
+        gsap.fromTo(lightboxFrame, { opacity: 0, y: 16, scale: 0.94, rotation: -1.5 }, {
+          opacity: 1, y: 0, scale: 1, rotation: 0,
+          duration: reducedMotion ? 0 : 0.4,
+          ease: 'back.out(1.4)',
         });
       };
       button.addEventListener('click', onOpen);
@@ -196,79 +207,144 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     ageLine.textContent = ageToday(ctx.config.birthdayDate);
     finalStage.appendChild(ageLine);
 
-    // Separate Last Note stage (revealed on its own page, one pointer at a time)
+    // Separate Keepsake Diary stage (revealed page-by-page with unified app typography)
     const lastNoteStage = document.createElement('div');
     lastNoteStage.className =
-      'relative z-10 flex w-full max-w-[540px] flex-col items-center gap-5 px-2 text-center';
+      'relative z-10 flex w-full max-w-[580px] flex-col items-center gap-4 px-2 pb-16 sm:pb-6 text-center';
     lastNoteStage.style.display = 'none';
 
     const lastNoteHeading = document.createElement('h2');
     lastNoteHeading.className =
-      'font-display text-2xl sm:text-4xl font-semibold text-[#f8f6f0] [text-shadow:0_0_24px_rgba(244,201,122,0.3)]';
-    lastNoteHeading.textContent = 'One Last Note';
+      'font-title text-3xl sm:text-5xl text-[#f8f6f0] [text-shadow:0_0_26px_rgba(244,201,122,0.35)]';
+    lastNoteHeading.textContent = 'One Last Diary Note';
     lastNoteStage.appendChild(lastNoteHeading);
 
-    const finalNoteCard = document.createElement('div');
-    finalNoteCard.className =
-      'glass-card w-full rounded-3xl px-5 py-6 sm:px-8 sm:py-7 text-left flex flex-col gap-4';
+    const diaryBook = document.createElement('div');
+    diaryBook.className =
+      'diary-book w-full rounded-[24px] p-2.5 sm:p-4 text-left flex flex-col gap-3';
 
-    const finalPointers = [
-      "Dekh yaar, yeh photos teri bina pooche chura li — uske liye sorry, par sab tere liye hi kiya hai... so that's okay!",
-      'Waise isse bhi achi aur purani photos thi mere paas teri, par ab woh sab ghar par drive mein stored hain.',
-      'Aur haan, phone mein recharge bhi nahi tha call karne ka...',
-      'BTW — Happy Birthday, legend!',
-      'Ab toh partyyy banti hai bhai, bhai... partieee!',
+    const diaryRibbon = document.createElement('div');
+    diaryRibbon.className = 'diary-ribbon';
+    diaryRibbon.setAttribute('aria-hidden', 'true');
+    diaryBook.appendChild(diaryRibbon);
+
+    const diaryPage = document.createElement('div');
+    diaryPage.className =
+      'diary-page rounded-[18px] pl-10 pr-4 py-5 sm:pl-12 sm:pr-7 sm:py-6 flex flex-col gap-3.5 overflow-hidden';
+
+    const [dobY = '2005', dobM = '12', dobD = '09'] = ctx.config.birthdayDate.split('-');
+    const diaryHeader = document.createElement('div');
+    diaryHeader.className = 'flex items-center justify-between border-b border-[#9a693c]/30 pb-2.5 pr-6';
+    diaryHeader.innerHTML = `
+      <div>
+        <p class="font-title text-base sm:text-xl text-[#3b2126] leading-tight">${ctx.config.friendName}’s Keepsake Diary</p>
+        <p class="font-display text-[11px] sm:text-xs text-[#7c5035]">Entry Date · ${dobD} / ${dobM} / ${dobY}</p>
+      </div>
+      <span class="rounded-full border border-[#9a693c]/40 bg-[#f0bd78]/25 px-2.5 py-0.5 font-display text-[11px] font-semibold text-[#5b3620]">AJAY ♥ DUO</span>
+    `;
+    diaryPage.appendChild(diaryHeader);
+
+    const finalPointers: Array<{ stamp: string; tag: string; line: string }> = [
+      {
+        stamp: '📸',
+        tag: 'Stolen Pics',
+        line: "Dekh yaar, yeh photos teri bina pooche chura li — uske liye sorry, par sab tere liye hi kiya hai... so that's okay!",
+      },
+      {
+        stamp: '💾',
+        tag: 'Old Vault',
+        line: 'Waise isse bhi achi aur purani photos thi mere paas teri, par ab woh sab ghar par drive mein stored hain.',
+      },
+      {
+        stamp: '📵',
+        tag: 'No Balance',
+        line: 'Aur haan, phone mein recharge bhi nahi tha call karne ka...',
+      },
+      {
+        stamp: '🎂',
+        tag: 'Wish',
+        line: 'BTW — Happy Birthday, legend!',
+      },
+      {
+        stamp: '🎉',
+        tag: 'Treat Pending',
+        line: 'Ab toh partyyy banti hai bhai, bhai... partieee!',
+      },
     ];
 
     const finalList = document.createElement('ol');
-    finalList.className = 'flex flex-col gap-3 text-sm sm:text-base leading-relaxed text-[#f8f6f0]';
+    finalList.className = 'flex flex-col gap-2.5 min-h-[120px]';
     const noteItems: HTMLLIElement[] = [];
-    finalPointers.forEach((line, idx) => {
+    finalPointers.forEach((entry, idx) => {
       const li = document.createElement('li');
-      li.className = 'hidden items-start gap-2.5 opacity-0';
-      li.innerHTML = `<span class="font-display font-bold text-[#f4c97a] shrink-0">${idx + 1}.</span><span>${line}</span>`;
+      li.className =
+        'diary-entry-card hidden rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 flex-col gap-1 opacity-0';
+      li.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-title text-xs sm:text-sm text-[#8a4d24]">Page 0${idx + 1} · ${entry.tag}</span>
+          <span class="text-sm sm:text-base" aria-hidden="true">${entry.stamp}</span>
+        </div>
+        <p class="diary-entry-text text-base sm:text-lg m-0">${entry.line}</p>
+      `;
       finalList.appendChild(li);
       noteItems.push(li);
     });
-    finalNoteCard.appendChild(finalList);
+    diaryPage.appendChild(finalList);
 
     const noteFooter = document.createElement('div');
-    noteFooter.className = 'pt-2 flex items-center justify-between gap-3';
+    noteFooter.className = 'pt-2 border-t border-[#9a693c]/25 flex items-center justify-between gap-3';
 
     const noteCounter = document.createElement('span');
-    noteCounter.className = 'text-xs font-medium text-[#cfd3df] tabular-nums';
-    noteCounter.textContent = `1 / ${finalPointers.length}`;
+    noteCounter.className = 'font-display text-xs sm:text-sm font-semibold text-[#6f4528] tabular-nums';
+    noteCounter.textContent = `Page 1 of ${finalPointers.length}`;
 
     const noteNextBtn = document.createElement('button');
     noteNextBtn.type = 'button';
     noteNextBtn.className =
-      'gold-cta min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
-    noteNextBtn.textContent = 'Reveal next';
+      'gold-cta min-h-[44px] px-5 sm:px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7c5035]';
+    noteNextBtn.textContent = 'Turn page +25 XP';
 
     noteFooter.append(noteCounter, noteNextBtn);
-    finalNoteCard.appendChild(noteFooter);
-    lastNoteStage.appendChild(finalNoteCard);
+    diaryPage.appendChild(noteFooter);
+    diaryBook.appendChild(diaryPage);
+    lastNoteStage.appendChild(diaryBook);
 
     let revealedCount = 0;
     const revealNextNoteLine = () => {
       if (revealedCount >= noteItems.length) {
-        ctx.audio.playSfx('sparkle');
-        ctx.goToChapter(0);
+        ctx.audio.playSfx('diarySeal');
+        ctx.unlockQuest('diary-completed', 'Diary Sealed Forever', 100);
+        window.setTimeout(() => {
+          ctx.goToChapter(0);
+        }, 550);
         return;
       }
       const item = noteItems[revealedCount];
       item.classList.remove('hidden');
       item.classList.add('flex');
-      ctx.audio.playSfx(revealedCount === noteItems.length - 1 ? 'finale' : 'bloom', revealedCount);
+      const isLast = revealedCount === noteItems.length - 1;
+      ctx.audio.playSfx('diaryFlip', revealedCount);
+      if (isLast) {
+        window.setTimeout(() => ctx.audio.playSfx('finale'), 220);
+      }
+      ctx.awardXp(25, `Diary Page ${revealedCount + 1}`);
       gsap.fromTo(
         item,
-        { opacity: 0, y: 12, scale: 0.97 },
-        { opacity: 1, y: 0, scale: 1, duration: reducedMotion ? 0 : 0.55, ease: 'back.out(1.3)' }
+        { opacity: 0, y: 14, rotationX: -16, scale: 0.95 },
+        {
+          opacity: 1,
+          y: 0,
+          rotationX: 0,
+          scale: 1,
+          duration: reducedMotion ? 0 : 0.6,
+          ease: 'back.out(1.4)',
+        }
       );
       revealedCount += 1;
-      noteCounter.textContent = `${revealedCount} / ${finalPointers.length}`;
+      noteCounter.textContent = `Page ${revealedCount} of ${finalPointers.length}`;
       if (revealedCount >= noteItems.length) {
-        noteNextBtn.textContent = 'Replay journey';
+        noteNextBtn.textContent = 'Wax Seal & Replay ✦';
+        noteNextBtn.classList.add('pulse-halo');
       }
     };
     noteNextBtn.addEventListener('click', revealNextNoteLine);
@@ -330,13 +406,13 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
           if (nextStage === 'ours') {
             guideText.textContent = 'Move ahead';
             guide.setAttribute('aria-label', 'Show the birthday finale');
-            ctx.audio.speak(oursCaption.textContent || '');
+            ctx.awardXp(25, 'Shared Polaroid');
           } else if (nextStage === 'final') {
             guide.style.display = 'flex';
-            guideText.textContent = 'Last note';
-            guide.setAttribute('aria-label', 'Read the last note');
+            guideText.textContent = 'Open Diary';
+            guide.setAttribute('aria-label', 'Open the keepsake diary note');
             ctx.audio.playSfx('finale');
-            ctx.audio.speak(`Happy Birthday, ${ctx.config.friendName}!`);
+            ctx.awardXp(40, 'Birthday Finale');
           } else {
             guide.style.display = 'none';
             if (revealedCount === 0) {

@@ -1042,6 +1042,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
         if (!cakeRevealed) {
           cakeRevealed = true;
+          ctx.awardXp(30, 'Lights Illuminated');
           // Move light toggle to top-left corner as a persistent real light switch
           lightsToggleBtn.className =
             'glass-button-secondary fixed top-4 left-4 sm:top-6 sm:left-6 z-30 pointer-events-auto min-h-[42px] px-4 py-2 rounded-full font-display font-semibold text-xs sm:text-sm text-[#fff2de] hover:border-[#f0bd78]/55 cursor-pointer transition-colors duration-150';
@@ -1134,6 +1135,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
               if (destroyed) return;
               spawnConfettiBurst();
               ctx.audio.playSfx('pop');
+              ctx.unlockQuest('wish-maker', 'Wish Maker', 50);
               ctx.setPhase('blown');
 
               gsap.to(blowBtn, {
@@ -1302,7 +1304,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           ctx.audio.playSfx('sliceDrop');
           spawnConfettiBurst(isPortrait ? 38 : 54);
           ctx.audio.playSfx('pop');
-          ctx.audio.speak(`Happy Birthday ${friendName}!`);
+          ctx.unlockQuest('cake-architect', 'Cake Architect', 60);
         })
         // Show floating Continue button
         .call(() => {

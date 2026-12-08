@@ -59,7 +59,12 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     wrapper.setAttribute('aria-label', 'A personal invitation');
 
     const content = document.createElement('div');
-    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center -translate-y-12 sm:-translate-y-6';
+    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center gap-3 text-center -translate-y-12 sm:-translate-y-6';
+
+    const missionChip = document.createElement('span');
+    missionChip.className =
+      'rounded-full border border-[#f4c97a]/45 bg-[#201319]/85 px-4 py-1 font-display text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#f8d497] shadow-[0_0_20px_rgba(240,189,120,0.2)]';
+    missionChip.textContent = `Mission · ${friendName} Orbit`;
 
     const heading = document.createElement('h1');
     heading.className = 'gate-heading';
@@ -81,13 +86,13 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     startBtn.append(guidePhoto, guideText);
     let introReady = !!prefersReduced;
 
-    content.append(heading);
+    content.append(missionChip, heading);
     wrapper.appendChild(content);
     wrapper.appendChild(startBtn);
     ctx.overlayHost.appendChild(wrapper);
 
     if (!prefersReduced) {
-      gsap.fromTo(content, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' });
+      gsap.fromTo(content, { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 1.05, ease: 'power3.out' });
       const guideBounds = startBtn.getBoundingClientRect();
       const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
       // Keep the mate cleanly in the lower area so it never overlaps the center heading on mobile
@@ -96,12 +101,12 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       introTl = gsap.timeline();
       introTl
         .to(startBtn, { opacity: 1, duration: 0.65, ease: 'power2.out' })
-        .to({}, { duration: 1.8 })
+        .to({}, { duration: 1.55 })
         .call(() => { guideText.textContent = "I'm moving to my corner now."; })
-        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.05, ease: 'power3.inOut' }, '+=0.3')
+        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.0, ease: 'power3.inOut' }, '+=0.25')
         .call(() => {
-          guideText.textContent = 'Tap me to begin';
-          startBtn?.classList.add('gate-guide-ready');
+          guideText.textContent = 'Tap me to launch ✦';
+          startBtn?.classList.add('gate-guide-ready', 'pulse-halo');
           introReady = true;
           ctx.setPhase('ready');
         });
@@ -119,6 +124,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       startBtn.disabled = true;
       ctx.audio.start();
       ctx.audio.playSfx('click');
+      ctx.unlockQuest('orbit-launch', 'Orbit Launched', 30);
       gsap.to(camera.position, {
         z: 7.5,
         duration: prefersReduced ? 0 : 0.5,
