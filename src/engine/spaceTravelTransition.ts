@@ -4,69 +4,42 @@ export interface SpaceTransitionOptions {
 }
 
 interface DeepStar {
-  x: number;
-  y: number;
-  z: number;
-  size: number;
-  tint: string;
-}
-
-interface Asteroid {
-  x: number;
-  y: number;
-  z: number;
-  radius: number;
   angle: number;
-  spin: number;
-  vertices: Array<{ a: number; r: number }>;
-  tone: string;
-  rim: string;
-}
-
-interface PlanetSpec {
-  x: number;
-  y: number;
-  z: number;
-  radius: number;
-  baseColor: string;
-  midColor: string;
-  shadowColor: string;
-  glowColor: string;
-  hasRings: boolean;
-  ringTilt: number;
-  ringColor: string;
-  hasMoon?: boolean;
-}
-
-interface StardustMote {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
+  depth: number;
+  speed: number;
   size: number;
+  isGold: boolean;
 }
 
-function buildAsteroidVertices(count: number): Array<{ a: number; r: number }> {
-  return Array.from({ length: count }, (_, i) => ({
-    a: (i / count) * Math.PI * 2,
-    r: 0.72 + Math.random() * 0.42,
-  }));
+interface CraterDetail {
+  x: number;
+  y: number;
+  r: number;
+}
+
+interface AsteroidRock {
+  angle: number;
+  depth: number;
+  speed: number;
+  baseRadius: number;
+  rot: number;
+  spin: number;
+  points: Array<{ a: number; r: number }>;
+  craters: CraterDetail[];
+  shade: string;
 }
 
 /**
- * Smooth 3D-projected deep-space travel transition between chapters:
- * Glides through nebula mist, passing 3D planets (including ringed worlds & moons),
- * tumbling lit asteroids, and depth-layered stars before easing cleanly into the next sky.
+ * Full-screen dissolve & hyperspace star-flight transition between chapters (~2.4s).
+ * Pitch-black deep space veil with fine stars, silver/gold warp streaks, and passing rocky asteroids.
  */
 export function startSpaceTravelTransition(
-  durationOrOpts: number | SpaceTransitionOptions = 1750
+  durationOrOpts: number | SpaceTransitionOptions = 2400
 ): () => void {
   const opts: SpaceTransitionOptions =
     typeof durationOrOpts === 'number' ? { duration: durationOrOpts } : durationOrOpts;
 
-  const duration = opts.duration ?? 1750;
+  const duration = opts.duration ?? 2400;
 
   const container = document.createElement('div');
   container.className = 'warp-portal-layer fixed inset-0 z-[90] select-none';
@@ -79,8 +52,8 @@ export function startSpaceTravelTransition(
   container.appendChild(canvas);
   document.body.appendChild(container);
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
+  const context = canvas.getContext('2d');
+  if (!context) {
     container.remove();
     return () => {};
   }
@@ -94,7 +67,6 @@ export function startSpaceTravelTransition(
   let steerY = 0;
   let targetSteerX = 0;
   let targetSteerY = 0;
-
   let boosted = false;
   let speedScale = 1;
   let elapsed = 0;
@@ -106,128 +78,66 @@ export function startSpaceTravelTransition(
     height = window.innerHeight;
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resize();
 
-  const fov = 420;
   const isNarrow = width < 640;
 
-  // 1. Deep-space starfield in 3D coordinates (x, y around camera corridor, z from 0.12..1.6)
+  // 1. Fine hyperspace stars & streaks
   const starCount = isNarrow ? 150 : 240;
-  const starTints = ['#ffffff', '#fff2de', '#f9dfb1', '#dbeafe', '#f4c97a'];
-  const stars: DeepStar[] = Array.from({ length: starCount }, (_, i) => {
-    const angle = i * 2.399963 + Math.random() * 0.4;
-    const dist = 0.08 + Math.pow(Math.random(), 0.72) * 1.45;
+  const stars: DeepStar[] = Array.from({ length: starCount }, (_, index) => ({
+    angle: index * 2.399963 + (Math.random() - 0.5) * 0.28,
+    depth: Math.random(),
+    speed: 0.75 + Math.random() * 1.15,
+    size: 0.55 + Math.random() * 1.15,
+    isGold: index % 5 === 0,
+  }));
+
+  // 2. Fine ambient pinprick stars drifting slowly behind the warp streaks
+  const pinCount = isNarrow ? 90 : 160;
+  const pins = Array.from({ length: pinCount }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.4 + Math.random() * 0.85,
+    a: 0.25 + Math.random() * 0.65,
+  }));
+
+  // 3. Passing rocky asteroids (subtle dark mineral tones with sunlit rim & tiny craters)
+  const asteroidCount = isNarrow ? 8 : 13;
+  const rockShades = ['#463d3f', '#3c3944', '#50433c', '#35343c'];
+  const asteroids: AsteroidRock[] = Array.from({ length: asteroidCount }, (_, i) => {
+    const vertCount = 8 + (i % 4);
+    const points = Array.from({ length: vertCount }, (__, v) => ({
+      a: (v / vertCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14,
+      r: 0.76 + Math.random() * 0.34,
+    }));
+    const craters: CraterDetail[] = [
+      { x: -0.22 + Math.random() * 0.16, y: -0.18 + Math.random() * 0.18, r: 0.18 },
+      { x: 0.18 + Math.random() * 0.16, y: 0.12 + Math.random() * 0.16, r: 0.12 },
+    ];
     return {
-      x: Math.cos(angle) * dist,
-      y: Math.sin(angle) * dist * 0.85,
-      z: 0.14 + Math.random() * 1.45,
-      size: 0.8 + Math.random() * 1.6,
-      tint: starTints[i % starTints.length],
+      angle: (i / asteroidCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.35,
+      depth: 0.08 + (i / asteroidCount) * 0.85,
+      speed: 0.42 + Math.random() * 0.45,
+      baseRadius: 7 + Math.random() * 12,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 1.1,
+      points,
+      craters,
+      shade: rockShades[i % rockShades.length],
     };
   });
-
-  // 2. Passing planets along opposite sides of the flight corridor
-  const planets: PlanetSpec[] = [
-    {
-      // Warm ringed amber gas giant passing cleanly on the left/upper-left
-      x: isNarrow ? -0.44 : -0.58,
-      y: -0.22,
-      z: 1.18,
-      radius: isNarrow ? 54 : 78,
-      baseColor: '#e9b36b',
-      midColor: '#9c5a3c',
-      shadowColor: '#1a0e16',
-      glowColor: 'rgba(244, 201, 122, 0.34)',
-      hasRings: true,
-      ringTilt: -0.34,
-      ringColor: 'rgba(248, 224, 178, 0.72)',
-      hasMoon: true,
-    },
-    {
-      // Deep twilight indigo/cyan world emerging on the right
-      x: isNarrow ? 0.46 : 0.62,
-      y: 0.24,
-      z: 1.68,
-      radius: isNarrow ? 44 : 64,
-      baseColor: '#b7d4ff',
-      midColor: '#4c5f94',
-      shadowColor: '#0e101c',
-      glowColor: 'rgba(165, 196, 255, 0.3)',
-      hasRings: false,
-      ringTilt: 0,
-      ringColor: '',
-    },
-    {
-      // Tiny golden dwarf moon further along left
-      x: isNarrow ? -0.36 : -0.45,
-      y: 0.32,
-      z: 1.92,
-      radius: isNarrow ? 22 : 30,
-      baseColor: '#f6dec0',
-      midColor: '#9f7d69',
-      shadowColor: '#161018',
-      glowColor: 'rgba(255, 224, 178, 0.24)',
-      hasRings: false,
-      ringTilt: 0,
-      ringColor: '',
-    },
-  ];
-
-  // 3. Tumbling 3D-lit rocky asteroids zooming past camera edges
-  const asteroidCount = isNarrow ? 12 : 18;
-  const asteroidTones = [
-    { tone: '#6b5a58', rim: '#f4d2a8' },
-    { tone: '#555264', rim: '#cbd5e1' },
-    { tone: '#745e51', rim: '#f8d497' },
-  ];
-  const asteroids: Asteroid[] = Array.from({ length: asteroidCount }, (_, i) => {
-    const angle = (i / asteroidCount) * Math.PI * 2 + Math.random() * 0.5;
-    const dist = 0.28 + Math.random() * 0.75;
-    const palette = asteroidTones[i % asteroidTones.length];
-    return {
-      x: Math.cos(angle) * dist,
-      y: Math.sin(angle) * dist * 0.8,
-      z: 0.32 + (i / asteroidCount) * 1.45,
-      radius: 9 + Math.random() * 14,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 1.8,
-      vertices: buildAsteroidVertices(7 + (i % 3)),
-      tone: palette.tone,
-      rim: palette.rim,
-    };
-  });
-
-  const motes: StardustMote[] = [];
-
-  const spawnMotes = (x: number, y: number, count: number, burstSpeed = 1) => {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = (24 + Math.random() * 68) * burstSpeed;
-      motes.push({
-        x,
-        y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd,
-        life: 0,
-        maxLife: 0.36 + Math.random() * 0.32,
-        size: 1.2 + Math.random() * 2.1,
-      });
-    }
-  };
 
   const onPointerMove = (e: PointerEvent) => {
-    targetSteerX = ((e.clientX / Math.max(width, 1)) - 0.5) * 90;
-    targetSteerY = ((e.clientY / Math.max(height, 1)) - 0.5) * 70;
-    if (Math.random() < 0.5) spawnMotes(e.clientX, e.clientY, 2, 0.55);
+    targetSteerX = ((e.clientX / Math.max(width, 1)) - 0.5) * 70;
+    targetSteerY = ((e.clientY / Math.max(height, 1)) - 0.5) * 54;
   };
 
-  const onPointerDown = (e: PointerEvent) => {
-    spawnMotes(e.clientX, e.clientY, 16, 1.4);
+  const onPointerDown = () => {
     if (!boosted) {
       boosted = true;
-      speedScale = 1.45;
+      speedScale = 1.35;
       opts.onBoost?.();
     }
   };
@@ -246,99 +156,6 @@ export function startSpaceTravelTransition(
     container.remove();
   };
 
-  const drawPlanet = (
-    p: PlanetSpec,
-    cx: number,
-    cy: number,
-    veil: number
-  ) => {
-    if (p.z <= 0.14 || p.z > 2.1) return;
-    const scale = fov / (p.z * 320);
-    const sx = cx + p.x * scale * 220;
-    const sy = cy + p.y * scale * 220;
-    const r = p.radius * scale;
-    if (r < 2 || sx + r * 2.5 < 0 || sx - r * 2.5 > width || sy + r * 2.5 < 0 || sy - r * 2.5 > height) {
-      return;
-    }
-
-    const distAlpha =
-      Math.min(1, Math.max(0, (p.z - 0.14) / 0.25)) *
-      Math.min(1, Math.max(0, (2.05 - p.z) / 0.45)) *
-      veil;
-    if (distAlpha <= 0.01) return;
-
-    ctx.save();
-    ctx.globalAlpha = distAlpha;
-
-    // Back ring half (drawn behind planet body)
-    if (p.hasRings) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(p.ringTilt);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 2.15, r * 0.54, 0, Math.PI, Math.PI * 2);
-      ctx.lineWidth = Math.max(2, r * 0.24);
-      ctx.strokeStyle = p.ringColor;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Soft atmospheric halo
-    const halo = ctx.createRadialGradient(sx - r * 0.28, sy - r * 0.28, r * 0.6, sx, sy, r * 1.55);
-    halo.addColorStop(0, p.glowColor);
-    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(sx, sy, r * 1.55, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Lit spherical gradient body
-    const bodyGrad = ctx.createRadialGradient(sx - r * 0.36, sy - r * 0.34, r * 0.1, sx, sy, r * 1.04);
-    bodyGrad.addColorStop(0, p.baseColor);
-    bodyGrad.addColorStop(0.55, p.midColor);
-    bodyGrad.addColorStop(1, p.shadowColor);
-
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.arc(sx, sy, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tiny orbiting moon beside the ringed planet
-    if (p.hasMoon) {
-      const mx = sx + r * 1.55;
-      const my = sy - r * 0.65;
-      const mr = Math.max(2, r * 0.18);
-      const moonGrad = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
-      moonGrad.addColorStop(0, '#fff7e6');
-      moonGrad.addColorStop(1, '#3b2b34');
-      ctx.fillStyle = moonGrad;
-      ctx.beginPath();
-      ctx.arc(mx, my, mr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Front ring half (drawn in front of planet body)
-    if (p.hasRings) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(p.ringTilt);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 2.15, r * 0.54, 0, 0, Math.PI);
-      ctx.lineWidth = Math.max(2, r * 0.24);
-      ctx.strokeStyle = p.ringColor;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 1.72, r * 0.42, 0, 0, Math.PI);
-      ctx.lineWidth = Math.max(1, r * 0.08);
-      ctx.strokeStyle = 'rgba(255, 245, 224, 0.5)';
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
-  };
-
   const draw = (now: number) => {
     if (!active) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
@@ -346,154 +163,123 @@ export function startSpaceTravelTransition(
     elapsed += dt * 1000 * speedScale;
 
     const progress = Math.min(1, elapsed / duration);
-    if (progress > 0.78) {
+    if (progress > 0.8) {
       container.style.pointerEvents = 'none';
     }
 
-    // Smoothly eased envelope: rises softly, holds cosmos, dissolves cleanly at destination
-    const veil = Math.pow(Math.sin(Math.PI * progress), 0.68);
-    // Smooth acceleration -> cruise -> gentle arrival deceleration
-    const travelSpeed = (0.38 + Math.sin(Math.PI * progress) * 1.05) * (boosted ? 1.25 : 1);
+    // Smooth bell curve across ~2.4s: gentle acceleration into cruise, soft deceleration on arrival
+    const veil = Math.pow(Math.sin(Math.PI * progress), 0.72);
+    const warpIntensity = Math.pow(Math.sin(Math.PI * progress), 1.08);
 
     steerX += (targetSteerX - steerX) * Math.min(1, dt * 6);
     steerY += (targetSteerY - steerY) * Math.min(1, dt * 6);
 
-    const cx = width * 0.5 - steerX * 0.55;
-    const cy = height * 0.5 - steerY * 0.55;
+    const cx = width * 0.5 - steerX * 0.5;
+    const cy = height * 0.5 - steerY * 0.5;
+    const maxRadius = Math.hypot(width, height) * 0.7;
 
-    ctx.clearRect(0, 0, width, height);
+    context.clearRect(0, 0, width, height);
 
-    // 1. Deep space backdrop veil + subtle cosmic nebula clouds
-    ctx.fillStyle = `rgba(5, 4, 10, ${veil * 0.92})`;
-    ctx.fillRect(0, 0, width, height);
+    // Pitch-black deep space backdrop veil
+    context.fillStyle = `rgba(0, 0, 0, ${veil * 0.92})`;
+    context.fillRect(0, 0, width, height);
 
-    const nebulaWarm = ctx.createRadialGradient(
-      cx - width * 0.16,
-      cy - height * 0.12,
-      10,
-      cx - width * 0.1,
-      cy - height * 0.08,
-      Math.max(width, height) * 0.58
+    // Subtle deep-space pinprick stars
+    for (let i = 0; i < pins.length; i++) {
+      const p = pins[i];
+      context.fillStyle = `rgba(235, 240, 250, ${p.a * veil * 0.72})`;
+      context.beginPath();
+      context.arc(p.x * width - steerX * 0.08, p.y * height - steerY * 0.08, p.r, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    // Subtle central starlight core glow
+    const coreGlow = context.createRadialGradient(
+      cx,
+      cy,
+      0,
+      cx,
+      cy,
+      Math.min(width, height) * 0.28
     );
-    nebulaWarm.addColorStop(0, `rgba(240, 189, 120, ${veil * 0.13})`);
-    nebulaWarm.addColorStop(0.55, `rgba(98, 49, 76, ${veil * 0.08})`);
-    nebulaWarm.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = nebulaWarm;
-    ctx.fillRect(0, 0, width, height);
+    coreGlow.addColorStop(0, `rgba(226, 232, 240, ${warpIntensity * 0.16})`);
+    coreGlow.addColorStop(0.5, `rgba(244, 201, 122, ${warpIntensity * 0.07})`);
+    coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    context.fillStyle = coreGlow;
+    context.fillRect(0, 0, width, height);
 
-    const nebulaCool = ctx.createRadialGradient(
-      cx + width * 0.2,
-      cy + height * 0.15,
-      10,
-      cx + width * 0.15,
-      cy + height * 0.12,
-      Math.max(width, height) * 0.55
-    );
-    nebulaCool.addColorStop(0, `rgba(120, 165, 240, ${veil * 0.11})`);
-    nebulaCool.addColorStop(0.55, `rgba(42, 48, 92, ${veil * 0.07})`);
-    nebulaCool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = nebulaCool;
-    ctx.fillRect(0, 0, width, height);
-
-    // 2. Rush 3D stars smoothly toward the viewer
+    // Radial small stars & crisp hyperspace streaks
     for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const prevZ = s.z;
-      s.z -= dt * travelSpeed * 0.95;
-      if (s.z <= 0.1) {
-        s.z = 1.55;
-      }
+      const star = stars[i];
+      const travel = (star.depth + progress * star.speed * (boosted ? 2.6 : 2.1)) % 1;
+      const radius = Math.pow(travel, 1.9) * maxRadius;
+      const dx = Math.cos(star.angle);
+      const dy = Math.sin(star.angle);
+      const x = cx + dx * radius;
+      const y = cy + dy * radius;
+      const length = (5 + travel * 78) * (0.18 + warpIntensity * 0.9);
+      const alpha = (0.24 + warpIntensity * 0.76) * (0.28 + travel * 0.72);
 
-      const scale = fov / (s.z * 320);
-      const prevScale = fov / (Math.max(0.11, prevZ) * 320);
-      const x = cx + s.x * scale * 220;
-      const y = cy + s.y * scale * 220;
-      const px = cx + s.x * prevScale * 220;
-      const py = cy + s.y * prevScale * 220;
-
-      if (x < -40 || x > width + 40 || y < -40 || y > height + 40) continue;
-
-      const depthAlpha = Math.min(1, (1.6 - s.z) * 0.95) * veil;
-      ctx.strokeStyle = s.tint;
-      ctx.globalAlpha = depthAlpha * 0.9;
-      ctx.lineWidth = Math.max(0.7, s.size * Math.min(1.8, scale * 0.65));
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(px - (x - px) * (boosted ? 2.4 : 1.5), py - (y - py) * (boosted ? 2.4 : 1.5));
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // 3. Passing 3D planets (sorted farthest first)
-    for (let i = 0; i < planets.length; i++) {
-      planets[i].z -= dt * travelSpeed * 0.62;
-    }
-    const sortedPlanets = [...planets].sort((a, b) => b.z - a.z);
-    for (const p of sortedPlanets) {
-      drawPlanet(p, cx, cy, veil);
+      context.beginPath();
+      context.moveTo(x - dx * length, y - dy * length);
+      context.lineTo(x, y);
+      context.lineWidth = star.size * (0.65 + travel * 1.15);
+      context.lineCap = 'round';
+      context.strokeStyle = star.isGold
+        ? `rgba(244, 201, 122, ${alpha})`
+        : `rgba(226, 232, 240, ${alpha})`;
+      context.stroke();
     }
 
-    // 4. Tumbling lit asteroids flying past foreground
+    // Passing rocky asteroids moving smoothly outward in perspective
     for (let i = 0; i < asteroids.length; i++) {
       const a = asteroids[i];
-      a.z -= dt * travelSpeed * 0.85;
-      a.angle += a.spin * dt;
-      if (a.z <= 0.14) {
-        a.z = 1.65;
-      }
+      const travel = (a.depth + progress * a.speed * (boosted ? 1.8 : 1.45)) % 1;
+      const radiusFromCenter = (0.12 + Math.pow(travel, 2.0)) * maxRadius * 0.92;
+      const sx = cx + Math.cos(a.angle) * radiusFromCenter;
+      const sy = cy + Math.sin(a.angle) * radiusFromCenter;
+      const rockR = a.baseRadius * (0.28 + Math.pow(travel, 1.45) * 1.65);
 
-      const scale = fov / (a.z * 320);
-      const sx = cx + a.x * scale * 220;
-      const sy = cy + a.y * scale * 220;
-      const r = a.radius * scale;
-      if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
+      if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40 || rockR < 1.5) continue;
 
-      const alpha = Math.min(1, (1.6 - a.z) * 0.9) * Math.min(1, (a.z - 0.14) / 0.18) * veil;
-      if (alpha <= 0.02) continue;
+      const fadeEdge =
+        Math.min(1, travel / 0.22) *
+        Math.min(1, (1 - travel) / 0.14) *
+        veil;
+      if (fadeEdge <= 0.02) continue;
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(sx, sy);
-      ctx.rotate(a.angle);
+      a.rot += a.spin * dt;
 
-      ctx.beginPath();
-      a.vertices.forEach((v, idx) => {
-        const vx = Math.cos(v.a) * v.r * r;
-        const vy = Math.sin(v.a) * v.r * r;
-        if (idx === 0) ctx.moveTo(vx, vy);
-        else ctx.lineTo(vx, vy);
+      context.save();
+      context.globalAlpha = fadeEdge;
+      context.translate(sx, sy);
+      context.rotate(a.rot);
+
+      context.beginPath();
+      a.points.forEach((pt, idx) => {
+        const px = Math.cos(pt.a) * pt.r * rockR;
+        const py = Math.sin(pt.a) * pt.r * rockR;
+        if (idx === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
       });
-      ctx.closePath();
+      context.closePath();
 
-      const rockGrad = ctx.createLinearGradient(-r, -r, r, r);
-      rockGrad.addColorStop(0, a.rim);
-      rockGrad.addColorStop(0.35, a.tone);
-      rockGrad.addColorStop(1, '#120e14');
-      ctx.fillStyle = rockGrad;
-      ctx.fill();
+      const rockGrad = context.createLinearGradient(-rockR, -rockR, rockR, rockR);
+      rockGrad.addColorStop(0, '#9c8c80');
+      rockGrad.addColorStop(0.32, a.shade);
+      rockGrad.addColorStop(1, '#09090d');
+      context.fillStyle = rockGrad;
+      context.fill();
 
-      ctx.lineWidth = Math.max(0.6, r * 0.06);
-      ctx.strokeStyle = 'rgba(255, 240, 210, 0.28)';
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 5. Soft stardust pointer motes
-    for (let i = motes.length - 1; i >= 0; i--) {
-      const m = motes[i];
-      m.life += dt;
-      if (m.life >= m.maxLife) {
-        motes.splice(i, 1);
-        continue;
+      // Subtle mineral crater shadows on face
+      for (const c of a.craters) {
+        context.beginPath();
+        context.arc(c.x * rockR, c.y * rockR, Math.max(0.8, c.r * rockR), 0, Math.PI * 2);
+        context.fillStyle = 'rgba(10, 8, 12, 0.42)';
+        context.fill();
       }
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      const a = (1 - m.life / m.maxLife) * veil;
-      ctx.fillStyle = `rgba(248, 216, 158, ${a})`;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.size * (1 - m.life / m.maxLife), 0, Math.PI * 2);
-      ctx.fill();
+
+      context.restore();
     }
 
     if (progress < 1) {
