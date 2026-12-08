@@ -239,16 +239,18 @@ export function createSunsetSky(THREE: ThreeModule): {
         color = mix(color, evening, dusk);
         color = mix(color, midnight, night);
 
-        // Setting sun descending smoothly behind the horizon
+        // Setting sun descending smoothly behind the horizon with a soft atmospheric corona.
         float sunY = mix(0.62, 0.04, smoothstep(0.0, 0.74, p));
         vec2 sunOffset = (uv - vec2(0.62, sunY)) * vec2(uResolution.x / uResolution.y, 1.0);
         float sunDistance = length(sunOffset);
         float sunVisible = 1.0 - smoothstep(0.42, 0.80, p);
-        float halo = exp(-sunDistance * 4.5) * sunVisible;
-        float wideGlow = exp(-sunDistance * 1.8) * sunVisible * 0.35;
-        float disc = 1.0 - smoothstep(0.024, 0.088, sunDistance);
-        color += vec3(0.24, 0.11, 0.04) * (halo + wideGlow);
-        color = mix(color, vec3(1.0, 0.90, 0.72), disc * sunVisible * 0.58);
+        float halo = exp(-sunDistance * 5.2) * sunVisible;
+        float wideGlow = exp(-sunDistance * 1.8) * sunVisible * 0.34;
+        float disc = 1.0 - smoothstep(0.018, 0.062, sunDistance);
+        float rim = smoothstep(0.01, 0.05, sunDistance) * (1.0 - smoothstep(0.05, 0.08, sunDistance));
+        color += vec3(0.28, 0.12, 0.035) * (halo + wideGlow);
+        color += vec3(1.0, 0.38, 0.08) * rim * sunVisible * 0.16;
+        color = mix(color, vec3(1.0, 0.93, 0.74), disc * sunVisible * 0.72);
 
         // Warm horizon afterglow band
         float afterglow = exp(-pow((uv.y - 0.12) * 4.5, 2.0)) * dusk * (1.0 - night);

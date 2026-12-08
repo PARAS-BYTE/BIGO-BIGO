@@ -119,12 +119,13 @@ export function startSpaceTravelTransition(
     elapsed += dt * 1000 * speedScale;
 
     const progress = Math.min(1, elapsed / duration);
+    const flightProgress = progress * progress * (3 - 2 * progress);
     if (progress > 0.8) {
       container.style.pointerEvents = 'none';
     }
 
     const veil = Math.pow(Math.sin(Math.PI * progress), 0.72);
-    const warpIntensity = Math.pow(Math.sin(Math.PI * progress), 1.08);
+    const warpIntensity = Math.pow(Math.sin(Math.PI * flightProgress), 1.08);
 
     steerX += (targetSteerX - steerX) * Math.min(1, dt * 6);
     steerY += (targetSteerY - steerY) * Math.min(1, dt * 6);
@@ -157,23 +158,39 @@ export function startSpaceTravelTransition(
       cy,
       Math.min(width, height) * 0.28
     );
-    coreGlow.addColorStop(0, `rgba(226, 232, 240, ${warpIntensity * 0.16})`);
-    coreGlow.addColorStop(0.5, `rgba(244, 201, 122, ${warpIntensity * 0.07})`);
+    coreGlow.addColorStop(0, `rgba(255, 248, 229, ${warpIntensity * 0.22})`);
+    coreGlow.addColorStop(0.18, `rgba(226, 232, 240, ${warpIntensity * 0.13})`);
+    coreGlow.addColorStop(0.52, `rgba(244, 201, 122, ${warpIntensity * 0.08})`);
     coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     context.fillStyle = coreGlow;
     context.fillRect(0, 0, width, height);
 
+    // A restrained lens flare makes the tunnel feel like a camera move, not a flat wipe.
+    if (warpIntensity > 0.02) {
+      context.save();
+      context.globalAlpha = warpIntensity * 0.26;
+      context.strokeStyle = '#fff1cf';
+      context.lineWidth = 1.2 + warpIntensity * 2.2;
+      context.beginPath();
+      context.moveTo(cx - maxRadius * 0.18, cy);
+      context.lineTo(cx + maxRadius * 0.18, cy);
+      context.moveTo(cx, cy - maxRadius * 0.11);
+      context.lineTo(cx, cy + maxRadius * 0.11);
+      context.stroke();
+      context.restore();
+    }
+
     // Crisp silver & gold hyperspace streaks
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
-      const travel = (star.depth + progress * star.speed * (boosted ? 2.6 : 2.15)) % 1;
-      const radius = Math.pow(travel, 1.9) * maxRadius;
+      const travel = (star.depth + flightProgress * star.speed * (boosted ? 2.6 : 2.15)) % 1;
+      const radius = Math.pow(travel, 1.75) * maxRadius;
       const dx = Math.cos(star.angle);
       const dy = Math.sin(star.angle);
       const x = cx + dx * radius;
       const y = cy + dy * radius;
-      const length = (5 + travel * 82) * (0.18 + warpIntensity * 0.92);
-      const alpha = (0.24 + warpIntensity * 0.76) * (0.28 + travel * 0.72);
+      const length = (5 + travel * 92) * (0.16 + warpIntensity * 0.98);
+      const alpha = (0.22 + warpIntensity * 0.78) * (0.26 + travel * 0.74);
 
       context.beginPath();
       context.moveTo(x - dx * length, y - dy * length);
@@ -185,6 +202,13 @@ export function startSpaceTravelTransition(
         : `rgba(226, 232, 240, ${alpha})`;
       context.stroke();
     }
+
+    const vignette = context.createRadialGradient(cx, cy, maxRadius * 0.18, cx, cy, maxRadius * 1.08);
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(0.74, 'rgba(0, 0, 0, 0.08)');
+    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+    context.fillStyle = vignette;
+    context.fillRect(0, 0, width, height);
 
     if (progress < 1) {
       frame = window.requestAnimationFrame(draw);

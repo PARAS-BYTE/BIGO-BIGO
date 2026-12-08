@@ -70,6 +70,9 @@ export function createFrostedTier(
     metalness: 0,
     clearcoat: 0.08,
     clearcoatRoughness: 0.72,
+    sheen: 0.18,
+    sheenColor: new THREE.Color(0xffdfc1),
+    sheenRoughness: 0.68,
     bumpMap,
     bumpScale: 0.022,
   });

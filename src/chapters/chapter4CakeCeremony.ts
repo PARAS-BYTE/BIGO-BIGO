@@ -301,6 +301,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
   const init = () => {
     const { THREE, gsap } = ctx.libs;
     const { friendName } = ctx.config;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
@@ -487,6 +488,9 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     cakeAssembly.add(createPipedBorder(THREE, 40, tier1R + 0.02, cakeBaseY + 0.025, 0xffe8cb));
     cakeAssembly.add(createPipedBorder(THREE, 32, tier2R + 0.01, tier2BaseY + 0.025, 0xffdfbb));
     cakeAssembly.add(createPipedBorder(THREE, 24, tier3R + 0.01, tier3BaseY + 0.025, 0xffe8cb));
+    // A smaller crown of buttercream rosettes makes the top tier read as piped frosting,
+    // not a smooth procedural cylinder, while staying a single instanced draw call.
+    cakeAssembly.add(createPipedBorder(THREE, 18, tier3R - 0.1, tier3TopY + 0.012, 0xfff0d7));
 
     // Glossy Cherries (5 cherries perched cleanly around the top glaze rim)
     const cherryGeo = new THREE.SphereGeometry(0.105, 14, 14);
@@ -813,14 +817,14 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
     };
 
     // 5. Galaxy Collapse -> Cozy Scene Entrance Animation
-    cozyRoot.scale.setScalar(0.01);
+    cozyRoot.scale.setScalar(prefersReduced ? 1 : 0.01);
     const collapseState = { t: 0 };
     const introTl = gsap.timeline({ paused: true });
     introTl
       .to(collapseState, {
         t: 1,
-        duration: 1.2,
-        ease: 'power3.in',
+        duration: prefersReduced ? 0 : 1.2,
+        ease: 'expo.in',
         onComplete: () => {
           collapseStars.visible = false;
         },
@@ -831,8 +835,8 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           x: isPortrait ? 0.78 : 1,
           y: isPortrait ? 0.78 : 1,
           z: isPortrait ? 0.78 : 1,
-          duration: 1.1,
-          ease: 'power2.out',
+          duration: prefersReduced ? 0 : 1.1,
+          ease: 'expo.out',
         },
         0.2
       )
@@ -840,8 +844,8 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         cozyRoot.position,
         {
           y: 0,
-          duration: 1.1,
-          ease: 'power3.out',
+          duration: prefersReduced ? 0 : 1.1,
+          ease: 'expo.out',
         },
         0.15
       )
@@ -1491,7 +1495,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
         // Gentle cozy showcase rotation of the cake & camera sway (paused while aligning knife cut)
         if (!cuttingPhaseActive && !sliceCompleted) {
-          cakeAssembly.rotation.y = Math.sin(elapsed * 0.32) * 0.24;
+          cakeAssembly.rotation.y = prefersReduced ? 0 : Math.sin(elapsed * 0.32) * 0.24;
         } else {
           cakeAssembly.rotation.y += (0 - cakeAssembly.rotation.y) * Math.min(1, delta * 6);
         }
@@ -1506,7 +1510,7 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
           cameraShakeTrauma = Math.max(0, cameraShakeTrauma - delta * 1.9);
         }
 
-        camera.position.x = Math.sin(elapsed * 0.26) * 0.35 + shakeX;
+        camera.position.x = (prefersReduced ? 0 : Math.sin(elapsed * 0.26) * 0.35) + shakeX;
         camera.position.y = baseCamY + shakeY;
         camera.lookAt(0, lookTargetY, 0);
 
@@ -1519,11 +1523,13 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
         for (let i = 0; i < candles.length; i++) {
           const c = candles[i];
           if (!c.lit) continue;
-          const flicker =
-            Math.sin(elapsed * 14 + c.phase) * 0.028 +
-            Math.sin(elapsed * 23 + c.phase * 1.7) * 0.016;
+          const flicker = prefersReduced
+            ? 0
+            : Math.sin(elapsed * 14 + c.phase) * 0.028 +
+              Math.sin(elapsed * 23 + c.phase * 1.7) * 0.016;
           c.flame.scale.set(0.21 + flicker * 0.45, c.baseScaleY + flicker, 1);
-          c.flame.position.x = c.topPos.x + Math.sin(elapsed * 9 + c.phase) * 0.012;
+          c.flame.position.x = c.topPos.x + (prefersReduced ? 0 : Math.sin(elapsed * 9 + c.phase) * 0.012);
+          c.flame.rotation.z = prefersReduced ? 0 : Math.sin(elapsed * 10 + c.phase) * 0.08;
           c.halo.scale.setScalar(0.62 + flicker * 1.6);
         }
 
@@ -1536,11 +1542,11 @@ export function createChapter4CakeCeremony(ctx: ChapterContext): ChapterInstance
 
         // Gently twinkle string-light halos & drift bokeh particles
         for (let i = 0; i < bulbHalos.length; i++) {
-          const s = 0.72 + Math.sin(elapsed * 2.1 + i * 0.9) * 0.09;
+          const s = 0.72 + (prefersReduced ? 0 : Math.sin(elapsed * 2.1 + i * 0.9) * 0.09);
           bulbHalos[i].scale.set(s, s, 1);
         }
-        bokehPoints.position.y = Math.sin(elapsed * 0.4) * 0.18;
-        bokehPoints.rotation.y = elapsed * 0.015;
+        bokehPoints.position.y = prefersReduced ? 0 : Math.sin(elapsed * 0.4) * 0.18;
+        bokehPoints.rotation.y = prefersReduced ? 0 : elapsed * 0.015;
 
         // Check microphone loudness during Step B
         if (micActive && analyser && micSamples && !blowTriggered) {

@@ -204,12 +204,28 @@ export function createStarSpriteTexture(THREE: ThreeModule): ThreeTypes.CanvasTe
   const half = size / 2;
   const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
   grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.22, 'rgba(226, 232, 240, 0.94)');
-  grad.addColorStop(0.5, 'rgba(192, 202, 220, 0.36)');
+  grad.addColorStop(0.16, 'rgba(255, 248, 226, 0.98)');
+  grad.addColorStop(0.28, 'rgba(226, 232, 240, 0.74)');
+  grad.addColorStop(0.52, 'rgba(192, 202, 220, 0.3)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+
+  // A faint four-point glint gives the same sprite a more natural star response.
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const glint = ctx.createLinearGradient(0, half, size, half);
+  glint.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  glint.addColorStop(0.5, 'rgba(255, 247, 214, 0.38)');
+  glint.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glint;
+  ctx.fillRect(0, half - 1, size, 2);
+  ctx.translate(half, half);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = glint;
+  ctx.fillRect(-half, -1, size, 2);
+  ctx.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

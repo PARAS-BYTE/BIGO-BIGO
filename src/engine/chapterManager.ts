@@ -151,14 +151,23 @@ export class ChapterManager {
 
       gsap.fromTo(
         [this.canvasHost, this.overlayHost],
-        { opacity: 0, scale: immediate ? 1 : 0.94, filter: immediate ? 'blur(0px)' : 'blur(6px)' },
+        {
+          opacity: 0,
+          scale: immediate ? 1 : 0.965,
+          y: immediate ? 0 : 12,
+          rotationY: immediate ? 0 : -3.5,
+          transformPerspective: 1200,
+          filter: immediate ? 'blur(0px)' : 'blur(5px)',
+        },
         {
           opacity: 1,
           scale: 1,
+          y: 0,
+          rotationY: 0,
           filter: 'blur(0px)',
-          duration: immediate ? 0.3 : 1.05,
-          delay: immediate ? 0 : 0.35,
-          ease: 'power3.out',
+          duration: immediate ? 0.28 : 1.12,
+          delay: immediate ? 0 : 0.24,
+          ease: 'expo.out',
           clearProps: 'transform,filter',
           onComplete: () => {
             this.transitionLock = false;
@@ -189,9 +198,12 @@ export class ChapterManager {
     gsap.to([this.canvasHost, this.overlayHost], {
       opacity: 0,
       scale: prefersReduced ? 1 : 1.07,
+      y: prefersReduced ? 0 : -8,
+      rotationY: prefersReduced ? 0 : 4.5,
+      transformPerspective: 1200,
       filter: prefersReduced ? 'blur(0px)' : 'blur(8px)',
-      duration: prefersReduced ? 0.2 : 0.95,
-      ease: 'power2.in',
+      duration: prefersReduced ? 0.18 : 0.86,
+      ease: prefersReduced ? 'power1.out' : 'expo.in',
       onComplete: mountNext,
     });
   }

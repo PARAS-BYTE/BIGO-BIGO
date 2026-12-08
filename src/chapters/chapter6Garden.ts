@@ -237,6 +237,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const { THREE, gsap } = ctx.libs;
     const { reasons, secretMessage, friendName } = ctx.config;
     const displayWish = resolveDisplayWish(getBirthdayWish());
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     managed = createManagedRenderer(THREE, ctx.canvasHost);
     scene = new THREE.Scene();
@@ -315,7 +316,17 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const starCount = isPortrait ? 190 : 300;
     const stars = createDeepSpaceStars(THREE, starCount, { x: 48, y: 18, z: 22 }, starTex, 0.26);
     stars.position.set(0, 10.5, -16);
-    scene.add(stars);
+    const farStars = createDeepSpaceStars(
+      THREE,
+      isPortrait ? 150 : 240,
+      { x: 62, y: 28, z: 26 },
+      starTex,
+      0.12
+    );
+    farStars.position.set(0, 9.5, -27);
+    scene.add(farStars, stars);
+    const starMaterial = stars.material as ThreeTypes.PointsMaterial;
+    const farStarMaterial = farStars.material as ThreeTypes.PointsMaterial;
 
     // 5. Soft Glowing Moon (Easter Egg: tap 5 times)
     const moonGroup = new THREE.Group();
@@ -672,24 +683,31 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       const coreMesh = new THREE.Mesh(
         new THREE.SphereGeometry(flowerStyle.core, 16, 12),
-        new THREE.MeshStandardMaterial({
+        new THREE.MeshPhysicalMaterial({
           color: idx % 5 === 2 ? 0x9c6b49 : idx % 5 === 3 ? 0x695044 : 0xd5a84f,
           emissive: 0x8b5b25,
           emissiveIntensity: 0.12,
           roughness: 0.87,
+          clearcoat: 0.14,
+          clearcoatRoughness: 0.48,
         })
       );
       coreMesh.userData = { interactType: 'flower', flowerIndex: idx };
       bloomHead.add(coreMesh);
       interactiveMeshes.push(coreMesh);
 
-      const petalMat = new THREE.MeshStandardMaterial({
+      const petalMat = new THREE.MeshPhysicalMaterial({
         color: p.petalColorHex,
         vertexColors: true,
         roughness: 0.92,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 1,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.62,
+        sheen: 0.2,
+        sheenColor: new THREE.Color(p.glowColorHex),
+        sheenRoughness: 0.74,
       });
 
       const petalPivots: ThreeTypes.Group[] = [];
@@ -964,7 +982,7 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         flight.to(petal.material, { opacity: 0, duration: 0.34 }, arrival - 0.32);
         flight.to(star.scale, {
           x: 0.34 + (i % 3) * 0.07, y: 0.34 + (i % 3) * 0.07,
-          duration: 0.42, ease: 'back.out(1.6)',
+          duration: 0.42, ease: 'expo.out',
         }, arrival - 0.12);
         flight.to(star.material, { opacity: 0.78 + (i % 4) * 0.045, duration: 0.45 }, arrival - 0.12);
         flight.call(() => { petal.visible = false; }, undefined, arrival + 0.05);
@@ -1123,10 +1141,15 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
           0.32
         );
         node.petalPivots.forEach((hinge) => {
+          const openAngle = hinge.userData.openAngle as number;
           tl.to(
             hinge.rotation,
-            { x: hinge.userData.openAngle as number, duration: 0.82, ease: 'power2.out' },
+            { x: openAngle - 0.05, duration: prefersReduced ? 0 : 0.66, ease: 'expo.out' },
             0.38
+          ).to(
+            hinge.rotation,
+            { x: openAngle, duration: prefersReduced ? 0 : 0.2, ease: 'sine.out' },
+            '>'
           );
         });
 
@@ -1333,26 +1356,32 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       (delta, elapsed) => {
         if (!scene || !managed) return;
 
-        // Gentle camera breathing
-        const swayX = Math.sin(elapsed * 0.32) * 0.14;
-        const swayY = Math.cos(elapsed * 0.25) * 0.05;
+        // Gentle camera breathing; reduced motion keeps the composition still and legible.
+        const ambientMotion = prefersReduced ? 0 : 1;
+        const swayX = Math.sin(elapsed * 0.32) * 0.14 * ambientMotion;
+        const swayY = Math.cos(elapsed * 0.25) * 0.05 * ambientMotion;
         camera.position.set(camState.x + swayX, camState.y + swayY, camState.z);
         camera.lookAt(camState.lookX, camState.lookY, camState.lookZ);
 
-        // Starfield slow shimmer
-        stars.rotation.y = elapsed * 0.006;
+        // Two depth planes create quieter, more photographic parallax in the sky.
+        if (!prefersReduced) {
+          stars.rotation.y = elapsed * 0.006;
+          farStars.rotation.y = -elapsed * 0.0018;
+        }
+        starMaterial.opacity = prefersReduced ? 0.82 : 0.82 + Math.sin(elapsed * 1.25) * 0.08;
+        farStarMaterial.opacity = prefersReduced ? 0.48 : 0.48 + Math.sin(elapsed * 0.72 + 1.4) * 0.06;
 
         // Lantern gentle drift & warm glow flicker
         if (lanternGroup.visible) {
-          lanternGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
-          lanternGroup.rotation.y = elapsed * 0.35;
-          lanternLight.intensity = 2.35 + Math.sin(elapsed * 6.5) * 0.35;
+          lanternGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08 * ambientMotion;
+          lanternGroup.rotation.y = prefersReduced ? 0 : elapsed * 0.35;
+          lanternLight.intensity = 2.35 + (prefersReduced ? 0 : Math.sin(elapsed * 6.5) * 0.35);
         }
 
         // Swaying grass blades (single InstancedMesh update)
         for (let i = 0; i < grassSeeds.length; i++) {
           const g = grassSeeds[i];
-          const wind = Math.sin(elapsed * 1.5 + g.x * 0.55 + g.z * 0.4 + g.phase) * 0.16;
+          const wind = Math.sin(elapsed * 1.5 + g.x * 0.55 + g.z * 0.4 + g.phase) * 0.16 * ambientMotion;
           dummy.position.set(g.x, g.y, g.z);
           dummy.rotation.set(g.leanX + wind, g.rotY, wind * 0.5);
           dummy.scale.set(1, g.scaleY, 1);
@@ -1361,52 +1390,56 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
         }
         grassMesh.instanceMatrix.needsUpdate = true;
 
-        gardenTree.rotation.z = Math.sin(elapsed * 0.44) * 0.009;
-        gardenTree.rotation.x = Math.sin(elapsed * 0.31 + 1.2) * 0.006;
+        gardenTree.rotation.z = Math.sin(elapsed * 0.44) * 0.009 * ambientMotion;
+        gardenTree.rotation.x = Math.sin(elapsed * 0.31 + 1.2) * 0.006 * ambientMotion;
 
         // A slow breeze moves stems, heads and individual petals.
         for (const node of flowerNodes) {
-          node.root.rotation.z = Math.sin(elapsed * 0.85 + node.swayOffset) * 0.045;
-          node.root.rotation.x = Math.sin(elapsed * 0.62 + node.swayOffset) * 0.023;
+          node.root.rotation.z = Math.sin(elapsed * 0.85 + node.swayOffset) * 0.045 * ambientMotion;
+          node.root.rotation.x = Math.sin(elapsed * 0.62 + node.swayOffset) * 0.023 * ambientMotion;
           if (node.bloomed) {
-            node.bloomHead.rotation.y = Math.sin(elapsed * 0.5 + node.swayOffset) * 0.035;
+            node.bloomHead.rotation.y = Math.sin(elapsed * 0.5 + node.swayOffset) * 0.035 * ambientMotion;
             node.petalPivots.forEach((hinge, i) => {
               hinge.rotation.x = (hinge.userData.openAngle as number)
-                + Math.sin(elapsed * 1.05 + node.swayOffset + i * 0.48) * 0.018;
+                + Math.sin(elapsed * 1.05 + node.swayOffset + i * 0.48) * 0.018 * ambientMotion;
             });
-            const pulse = 1.1 + Math.sin(elapsed * 1.4 + node.swayOffset) * 0.08;
+            const pulse = 1.1 + Math.sin(elapsed * 1.4 + node.swayOffset) * 0.08 * ambientMotion;
             node.glowSprite.scale.set(pulse, pulse, 1);
           }
           if (node.starSettled && node.skyStar) {
             node.skyStar.children.forEach((point, i) => {
               const starPoint = point as ThreeTypes.Sprite;
-              starPoint.material.opacity = 0.72 + Math.sin(elapsed * (1.1 + i * 0.06) + node.swayOffset + i) * 0.18;
+              starPoint.material.opacity = 0.72 + Math.sin(elapsed * (1.1 + i * 0.06) + node.swayOffset + i) * 0.18 * ambientMotion;
             });
           }
         }
 
         // Fireflies organic Lissajous flight
         const ffAttr = fireflyGeo.attributes.position as ThreeTypes.BufferAttribute;
-        for (let i = 0; i < fireflySeeds.length; i++) {
-          const s = fireflySeeds[i];
-          const t = elapsed * s.speed + s.phase;
-          ffAttr.setXYZ(
-            i,
-            s.baseX + Math.sin(t) * s.ampX,
-            s.baseY + Math.sin(t * 1.35 + 1.0) * s.ampY,
-            s.baseZ + Math.cos(t * 0.85) * s.ampZ
-          );
+        if (!prefersReduced) {
+          for (let i = 0; i < fireflySeeds.length; i++) {
+            const s = fireflySeeds[i];
+            const t = elapsed * s.speed + s.phase;
+            ffAttr.setXYZ(
+              i,
+              s.baseX + Math.sin(t) * s.ampX,
+              s.baseY + Math.sin(t * 1.35 + 1.0) * s.ampY,
+              s.baseZ + Math.cos(t * 0.85) * s.ampZ
+            );
+          }
         }
         ffAttr.needsUpdate = true;
-        fireflyMat.opacity = 0.72 + Math.sin(elapsed * 2.4) * 0.2;
+        fireflyMat.opacity = prefersReduced ? 0.68 : 0.72 + Math.sin(elapsed * 2.4) * 0.2;
 
         // Floating pollen drifting upward in the night breeze
         const polAttr = pollenGeo.attributes.position as ThreeTypes.BufferAttribute;
-        for (let i = 0; i < pollenCount; i++) {
-          let py = polAttr.getY(i) + pollenDrifts[i] * delta;
-          const px = polAttr.getX(i) + Math.sin(elapsed * 0.6 + i) * 0.08 * delta;
-          if (py > 5.0) py = -0.3;
-          polAttr.setXY(i, px, py);
+        if (!prefersReduced) {
+          for (let i = 0; i < pollenCount; i++) {
+            let py = polAttr.getY(i) + pollenDrifts[i] * delta;
+            const px = polAttr.getX(i) + Math.sin(elapsed * 0.6 + i) * 0.08 * delta;
+            if (py > 5.0) py = -0.3;
+            polAttr.setXY(i, px, py);
+          }
         }
         polAttr.needsUpdate = true;
 
