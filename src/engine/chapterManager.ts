@@ -156,12 +156,10 @@ export class ChapterManager {
           opacity: 1,
           scale: 1,
           filter: 'blur(0px)',
-          duration: immediate ? 0.3 : 0.65,
+          duration: immediate ? 0.3 : 0.85,
           ease: 'power3.out',
           clearProps: 'transform,filter',
           onComplete: () => {
-            this.stopTravelTransition?.();
-            this.stopTravelTransition = null;
             this.transitionLock = false;
           },
         }
@@ -180,7 +178,7 @@ export class ChapterManager {
     if (!prefersReduced) {
       this.stopTravelTransition?.();
       this.stopTravelTransition = startSpaceTravelTransition({
-        duration: 1350,
+        duration: 1750,
         onBoost: () => {
           this.audio.playSfx('portalBoost');
         },
@@ -191,7 +189,7 @@ export class ChapterManager {
       opacity: 0,
       scale: prefersReduced ? 1 : 1.07,
       filter: prefersReduced ? 'blur(0px)' : 'blur(8px)',
-      duration: prefersReduced ? 0.2 : 0.5,
+      duration: prefersReduced ? 0.2 : 0.72,
       ease: 'power2.in',
       onComplete: mountNext,
     });
