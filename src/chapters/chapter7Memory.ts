@@ -30,7 +30,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     let changing = false;
 
     root = document.createElement('section');
-    root.className = 'memory-gallery relative flex h-full w-full items-center justify-center overflow-y-auto overflow-x-hidden px-4 pt-6 pb-24 sm:px-8 sm:py-8';
+    root.className = 'memory-gallery relative flex h-full w-full items-start justify-center overflow-y-auto overflow-x-hidden px-4 pt-6 pb-24 sm:px-8 sm:py-8';
     root.setAttribute('aria-label', 'Photo memories');
     const stars = document.createElement('div');
     stars.className = 'memory-gallery-stars pointer-events-none absolute inset-0';
@@ -38,7 +38,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     root.appendChild(stars);
 
     const gallery = document.createElement('div');
-    gallery.className = 'memory-clothesline relative z-10 grid w-full max-w-[920px] grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-5';
+    gallery.className = 'memory-clothesline relative z-10 my-auto grid w-full max-w-[920px] grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-5';
     gallery.setAttribute('aria-label', 'Five photos on a string');
     const galleryHint = document.createElement('p');
     galleryHint.className = 'col-span-full mt-2 text-center font-display text-sm text-[#fff2de] sm:text-base';
@@ -122,7 +122,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     gallery.appendChild(galleryHint);
 
     const oursStage = document.createElement('div');
-    oursStage.className = 'relative z-10 w-full max-w-[680px]';
+    oursStage.className = 'relative z-10 my-auto w-full max-w-[680px]';
     oursStage.style.display = 'none';
     const oursFrame = document.createElement('div');
     oursFrame.className = 'memory-photo-frame rounded-[5px] bg-[#f3e8d5] p-2.5 pb-5 sm:p-3 sm:pb-6';
@@ -137,7 +137,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     oursStage.appendChild(oursFrame);
 
     const finalStage = document.createElement('div');
-    finalStage.className = 'memory-finale relative z-10 flex w-full max-w-[920px] flex-col items-center gap-3 sm:gap-5';
+    finalStage.className = 'memory-finale relative z-10 my-auto flex w-full max-w-[920px] flex-col items-center gap-3 sm:gap-5';
     finalStage.style.display = 'none';
     const birthdayWish = document.createElement('h1');
     birthdayWish.className = 'font-display text-center text-3xl leading-tight text-[#fff2de] sm:text-5xl';
@@ -198,7 +198,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     // Separate Keepsake Diary stage (revealed page-by-page with unified app typography)
     const lastNoteStage = document.createElement('div');
     lastNoteStage.className =
-      'relative z-10 flex w-full max-w-[580px] flex-col items-center gap-4 px-2 pb-16 sm:pb-6 text-center';
+      'relative z-10 my-auto flex w-full max-w-[580px] flex-col items-center gap-4 px-2 pb-16 sm:pb-6 text-center';
     lastNoteStage.style.display = 'none';
 
     const lastNoteHeading = document.createElement('h2');

@@ -137,7 +137,7 @@ export default function App() {
           <h1 className="font-title text-4xl leading-tight text-[#fff2de] sm:text-5xl [text-shadow:0_0_24px_rgba(240,189,120,0.25)]">For Tammana</h1>
           <p className="font-display text-base leading-relaxed text-[#e7cbb2]">A little world is waiting for you.</p>
           <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">
-            Enter your birthday (DDMMYYYY)
+            Enter the password
           </label>
           <input
             id="birthday-password"
@@ -145,14 +145,14 @@ export default function App() {
             inputMode="numeric"
             autoComplete="off"
             maxLength={8}
-            placeholder="0912YYYY"
+            placeholder="••••••••"
             value={password}
             onChange={(event) => { setPassword(event.target.value); setPasswordError(false); }}
             className="min-h-[52px] w-full rounded-xl border border-[#f4c97a]/45 bg-[#0a0a0f]/90 px-4 text-center font-display text-2xl tracking-[0.22em] text-[#fff2de] placeholder:text-[#9ca0ad]/55 outline-none focus-visible:border-[#ffe0aa] focus-visible:ring-2 focus-visible:ring-[#f4c97a]/55"
           />
           {passwordError && (
             <p role="alert" className="font-display text-sm text-[#ffe0aa]">
-              Enter 0912 followed by your 4-digit birth year.
+              Wrong password. Please try again.
             </p>
           )}
           <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold cursor-pointer transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
