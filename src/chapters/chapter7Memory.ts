@@ -26,7 +26,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     const { gsap } = ctx.libs;
     const photos = ctx.config.photos.slice(0, 5);
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let stage: 'string' | 'ours' | 'final' = 'string';
+    let stage: 'string' | 'ours' | 'final' | 'note' = 'string';
     let changing = false;
 
     root = document.createElement('section');
@@ -196,31 +196,83 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     ageLine.textContent = ageToday(ctx.config.birthdayDate);
     finalStage.appendChild(ageLine);
 
+    // Separate Last Note stage (revealed on its own page, one pointer at a time)
+    const lastNoteStage = document.createElement('div');
+    lastNoteStage.className =
+      'relative z-10 flex w-full max-w-[540px] flex-col items-center gap-5 px-2 text-center';
+    lastNoteStage.style.display = 'none';
+
+    const lastNoteHeading = document.createElement('h2');
+    lastNoteHeading.className =
+      'font-display text-2xl sm:text-4xl font-semibold text-[#f8f6f0] [text-shadow:0_0_24px_rgba(244,201,122,0.3)]';
+    lastNoteHeading.textContent = 'One Last Note';
+    lastNoteStage.appendChild(lastNoteHeading);
+
     const finalNoteCard = document.createElement('div');
     finalNoteCard.className =
-      'glass-card w-full max-w-[680px] rounded-2xl px-4 py-4 sm:px-6 sm:py-5 text-left flex flex-col gap-2.5';
-    const finalNoteTitle = document.createElement('p');
-    finalNoteTitle.className = 'font-display text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#f4c97a]';
-    finalNoteTitle.textContent = 'Last Note · Wrapping Up';
-    finalNoteCard.appendChild(finalNoteTitle);
+      'glass-card w-full rounded-3xl px-5 py-6 sm:px-8 sm:py-7 text-left flex flex-col gap-4';
 
     const finalPointers = [
-      "dekh yaar yeah photo chura lie mene teri uske lie sorry but tere lie hi kiya that's okay",
-      'and photo to achi wali kuch or bhi thi purani mere paas teri pr ab vo ghr pe stored hai drive me',
-      'Phone me recharge nhi tha call krne ka',
-      'BTW Happy Birthday',
-      'Partyyy bhai bhai partieee',
+      "Dekh yaar, yeh photos teri bina pooche chura li — uske liye sorry, par sab tere liye hi kiya hai... so that's okay!",
+      'Waise isse bhi achi aur purani photos thi mere paas teri, par ab woh sab ghar par drive mein stored hain.',
+      'Aur haan, phone mein recharge bhi nahi tha call karne ka...',
+      'BTW — Happy Birthday, legend!',
+      'Ab toh partyyy banti hai bhai, bhai... partieee!',
     ];
+
     const finalList = document.createElement('ol');
-    finalList.className = 'flex flex-col gap-1.5 text-xs sm:text-sm leading-relaxed text-[#f8f6f0]';
+    finalList.className = 'flex flex-col gap-3 text-sm sm:text-base leading-relaxed text-[#f8f6f0]';
+    const noteItems: HTMLLIElement[] = [];
     finalPointers.forEach((line, idx) => {
       const li = document.createElement('li');
-      li.className = 'flex items-start gap-2';
+      li.className = 'hidden items-start gap-2.5 opacity-0';
       li.innerHTML = `<span class="font-display font-bold text-[#f4c97a] shrink-0">${idx + 1}.</span><span>${line}</span>`;
       finalList.appendChild(li);
+      noteItems.push(li);
     });
     finalNoteCard.appendChild(finalList);
-    finalStage.appendChild(finalNoteCard);
+
+    const noteFooter = document.createElement('div');
+    noteFooter.className = 'pt-2 flex items-center justify-between gap-3';
+
+    const noteCounter = document.createElement('span');
+    noteCounter.className = 'text-xs font-medium text-[#cfd3df] tabular-nums';
+    noteCounter.textContent = `1 / ${finalPointers.length}`;
+
+    const noteNextBtn = document.createElement('button');
+    noteNextBtn.type = 'button';
+    noteNextBtn.className =
+      'gold-cta min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
+    noteNextBtn.textContent = 'Reveal next';
+
+    noteFooter.append(noteCounter, noteNextBtn);
+    finalNoteCard.appendChild(noteFooter);
+    lastNoteStage.appendChild(finalNoteCard);
+
+    let revealedCount = 0;
+    const revealNextNoteLine = () => {
+      if (revealedCount >= noteItems.length) {
+        ctx.audio.playSfx('sparkle');
+        ctx.goToChapter(0);
+        return;
+      }
+      const item = noteItems[revealedCount];
+      item.classList.remove('hidden');
+      item.classList.add('flex');
+      ctx.audio.playSfx(revealedCount === noteItems.length - 1 ? 'finale' : 'bloom', revealedCount);
+      gsap.fromTo(
+        item,
+        { opacity: 0, y: 12, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: reducedMotion ? 0 : 0.55, ease: 'back.out(1.3)' }
+      );
+      revealedCount += 1;
+      noteCounter.textContent = `${revealedCount} / ${finalPointers.length}`;
+      if (revealedCount >= noteItems.length) {
+        noteNextBtn.textContent = 'Replay journey';
+      }
+    };
+    noteNextBtn.addEventListener('click', revealNextNoteLine);
+    cleanup.push(() => noteNextBtn.removeEventListener('click', revealNextNoteLine));
 
     const guide = document.createElement('button');
     guide.type = 'button';
@@ -236,7 +288,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     guide.setAttribute('aria-label', 'Move ahead to our photo');
     guide.append(guidePhoto, guideText);
 
-    root.append(gallery, oursStage, finalStage, guide, lightbox);
+    root.append(gallery, oursStage, finalStage, lastNoteStage, guide, lightbox);
     ctx.overlayHost.appendChild(root);
     ctx.setPhase('photo-string');
 
@@ -265,24 +317,31 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       });
     });
 
-    const showStage = (from: HTMLElement, to: HTMLElement, nextStage: 'ours' | 'final') => {
+    const showStage = (from: HTMLElement, to: HTMLElement, nextStage: 'ours' | 'final' | 'note') => {
       if (changing) return;
       changing = true;
       gsap.to(from, {
         opacity: 0, y: -14, scale: 0.97, duration: reducedMotion ? 0 : 0.34, ease: 'power2.in',
         onComplete: () => {
           from.style.display = 'none';
-          to.style.display = nextStage === 'final' ? 'flex' : 'block';
+          to.style.display = nextStage === 'ours' ? 'block' : 'flex';
           stage = nextStage;
           ctx.setPhase(nextStage);
           if (nextStage === 'ours') {
             guideText.textContent = 'Move ahead';
             guide.setAttribute('aria-label', 'Show the birthday finale');
             ctx.audio.speak(oursCaption.textContent || '');
-          } else {
-            guide.style.display = 'none';
+          } else if (nextStage === 'final') {
+            guide.style.display = 'flex';
+            guideText.textContent = 'Last note';
+            guide.setAttribute('aria-label', 'Read the last note');
             ctx.audio.playSfx('finale');
             ctx.audio.speak(`Happy Birthday, ${ctx.config.friendName}!`);
+          } else {
+            guide.style.display = 'none';
+            if (revealedCount === 0) {
+              revealNextNoteLine();
+            }
           }
           gsap.fromTo(to, { opacity: 0, y: 18, scale: 0.96 }, {
             opacity: 1, y: 0, scale: 1,
@@ -296,8 +355,6 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
             gsap.fromTo(sharedFrame, { opacity: 0, scale: 0.9, rotation: -6 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.65, delay: 0.35, ease: 'back.out(1.4)' });
             gsap.fromTo(peopleGrid.children, { opacity: 0, y: 14, scale: 0.88 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.07, delay: 0.45, ease: 'back.out(1.4)' });
             gsap.fromTo(ageLine, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55, delay: 0.75, ease: 'power2.out' });
-            gsap.fromTo(finalNoteCard, { opacity: 0, y: 14, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, delay: 0.9, ease: 'power3.out' });
-            gsap.fromTo(finalList.children, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.1, delay: 1.05, ease: 'power2.out' });
           }
         },
       });
@@ -307,6 +364,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       ctx.audio.playSfx('click');
       if (stage === 'string') showStage(gallery, oursStage, 'ours');
       else if (stage === 'ours') showStage(oursStage, finalStage, 'final');
+      else if (stage === 'final') showStage(finalStage, lastNoteStage, 'note');
     };
     guide.addEventListener('click', onGuideClick);
     cleanup.push(() => guide.removeEventListener('click', onGuideClick));
