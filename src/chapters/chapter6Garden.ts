@@ -998,10 +998,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
       ctx.audio.playSfx('bloom', idx);
       if (firstOpen) {
         ctx.audio.playSfx('lantern');
-        ctx.awardXp(25, `Star Flower #${idx + 1}`);
-        if (openedFlowers.size >= reasons.length) {
-          ctx.unlockQuest('star-gardener', 'Sky Full of Memories', 60);
-        }
       }
 
       if (!firstOpen && node.skyStar) {
@@ -1070,7 +1066,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
 
       if (result.unlocked) {
         closeReasonCard();
-        ctx.unlockQuest('moon-whisperer', 'Moon Whisperer Secret', 75);
         moonCardBackdrop.style.display = 'flex';
         const modalTl = gsap.timeline();
         modalTl.fromTo(
@@ -1252,7 +1247,6 @@ export function createChapter6Garden(ctx: ChapterContext): ChapterInstance {
     const onFinalClick = () => {
       if (!lanternLaunched) {
         ctx.audio.playSfx('lantern');
-        ctx.awardXp(40, 'Lantern Released');
         finalGuideText.textContent = 'Watch the lantern rise';
         launchWishLantern();
       } else if (finalBtnRevealed) {

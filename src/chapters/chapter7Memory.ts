@@ -85,7 +85,6 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       () => window.removeEventListener('keydown', onEscape),
     );
 
-    const openedPhotoSet = new Set<number>();
     photos.forEach((photo, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -95,25 +94,14 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       const peg = document.createElement('span');
       peg.className = 'memory-peg pointer-events-none absolute left-1/2 top-[-9px] z-10 h-5 w-3 -translate-x-1/2 rounded-[2px] bg-[#b88750] shadow-md';
       peg.setAttribute('aria-hidden', 'true');
-      const seenStar = document.createElement('span');
-      seenStar.className = 'pointer-events-none absolute right-1.5 bottom-0.5 text-[10px] text-[#b45309] opacity-0 transition-opacity duration-300';
-      seenStar.textContent = '★';
       const image = document.createElement('img');
       image.src = photo.url;
       image.alt = '';
       image.loading = 'eager';
       image.className = 'aspect-[4/5] w-full bg-[#281c27] object-cover';
-      button.append(peg, image, seenStar);
+      button.append(peg, image);
       const onOpen = () => {
         ctx.audio.playSfx('polaroid');
-        if (!openedPhotoSet.has(index)) {
-          openedPhotoSet.add(index);
-          seenStar.style.opacity = '1';
-          ctx.awardXp(20, `Memory #${index + 1}`);
-          if (openedPhotoSet.size === photos.length) {
-            ctx.unlockQuest('photo-collector', 'Memory Collector', 40);
-          }
-        }
         lightboxImage.src = photo.url;
         lightboxImage.alt = photo.caption;
         lightboxCaption.textContent = photo.caption;
@@ -240,7 +228,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
         <p class="font-title text-base sm:text-xl text-[#3b2126] leading-tight">${ctx.config.friendName}’s Keepsake Diary</p>
         <p class="font-display text-[11px] sm:text-xs text-[#7c5035]">Entry Date · ${dobD} / ${dobM} / ${dobY}</p>
       </div>
-      <span class="rounded-full border border-[#9a693c]/40 bg-[#f0bd78]/25 px-2.5 py-0.5 font-display text-[11px] font-semibold text-[#5b3620]">AJAY ♥ DUO</span>
+      <span class="rounded-full border border-[#9a693c]/40 bg-[#f0bd78]/25 px-2.5 py-0.5 font-display text-[11px] font-semibold text-[#5b3620]">Memories ✦</span>
     `;
     diaryPage.appendChild(diaryHeader);
 
@@ -302,7 +290,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     noteNextBtn.type = 'button';
     noteNextBtn.className =
       'gold-cta min-h-[44px] px-5 sm:px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7c5035]';
-    noteNextBtn.textContent = 'Turn page +25 XP';
+    noteNextBtn.textContent = 'Turn page';
 
     noteFooter.append(noteCounter, noteNextBtn);
     diaryPage.appendChild(noteFooter);
@@ -313,10 +301,9 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
     const revealNextNoteLine = () => {
       if (revealedCount >= noteItems.length) {
         ctx.audio.playSfx('diarySeal');
-        ctx.unlockQuest('diary-completed', 'Diary Sealed Forever', 100);
         window.setTimeout(() => {
           ctx.goToChapter(0);
-        }, 550);
+        }, 420);
         return;
       }
       const item = noteItems[revealedCount];
@@ -327,7 +314,6 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       if (isLast) {
         window.setTimeout(() => ctx.audio.playSfx('finale'), 220);
       }
-      ctx.awardXp(25, `Diary Page ${revealedCount + 1}`);
       gsap.fromTo(
         item,
         { opacity: 0, y: 14, rotationX: -16, scale: 0.95 },
@@ -343,7 +329,7 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
       revealedCount += 1;
       noteCounter.textContent = `Page ${revealedCount} of ${finalPointers.length}`;
       if (revealedCount >= noteItems.length) {
-        noteNextBtn.textContent = 'Wax Seal & Replay ✦';
+        noteNextBtn.textContent = 'Seal & Replay';
         noteNextBtn.classList.add('pulse-halo');
       }
     };
@@ -406,13 +392,11 @@ export function createChapter7Memory(ctx: ChapterContext): ChapterInstance {
           if (nextStage === 'ours') {
             guideText.textContent = 'Move ahead';
             guide.setAttribute('aria-label', 'Show the birthday finale');
-            ctx.awardXp(25, 'Shared Polaroid');
           } else if (nextStage === 'final') {
             guide.style.display = 'flex';
             guideText.textContent = 'Open Diary';
             guide.setAttribute('aria-label', 'Open the keepsake diary note');
             ctx.audio.playSfx('finale');
-            ctx.awardXp(40, 'Birthday Finale');
           } else {
             guide.style.display = 'none';
             if (revealedCount === 0) {

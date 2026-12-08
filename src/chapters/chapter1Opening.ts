@@ -163,7 +163,6 @@ export function createChapter1Opening(ctx: ChapterContext): ChapterInstance {
     ctx.overlayHost.appendChild(wrapper);
 
     const finishChapter = () => {
-      ctx.unlockQuest('signal-decoded', 'Transmission Decoded', 35);
       ctx.setPhase('complete');
       ctx.nextChapter();
     };

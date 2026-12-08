@@ -59,12 +59,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     wrapper.setAttribute('aria-label', 'A personal invitation');
 
     const content = document.createElement('div');
-    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center gap-3 text-center -translate-y-12 sm:-translate-y-6';
-
-    const missionChip = document.createElement('span');
-    missionChip.className =
-      'rounded-full border border-[#f4c97a]/45 bg-[#201319]/85 px-4 py-1 font-display text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#f8d497] shadow-[0_0_20px_rgba(240,189,120,0.2)]';
-    missionChip.textContent = `Mission · ${friendName} Orbit`;
+    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center -translate-y-12 sm:-translate-y-6';
 
     const heading = document.createElement('h1');
     heading.className = 'gate-heading';
@@ -86,7 +81,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
     startBtn.append(guidePhoto, guideText);
     let introReady = !!prefersReduced;
 
-    content.append(missionChip, heading);
+    content.append(heading);
     wrapper.appendChild(content);
     wrapper.appendChild(startBtn);
     ctx.overlayHost.appendChild(wrapper);
@@ -105,7 +100,7 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
         .call(() => { guideText.textContent = "I'm moving to my corner now."; })
         .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.0, ease: 'power3.inOut' }, '+=0.25')
         .call(() => {
-          guideText.textContent = 'Tap me to launch ✦';
+          guideText.textContent = 'Tap me to begin';
           startBtn?.classList.add('gate-guide-ready', 'pulse-halo');
           introReady = true;
           ctx.setPhase('ready');
@@ -124,7 +119,6 @@ export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
       startBtn.disabled = true;
       ctx.audio.start();
       ctx.audio.playSfx('click');
-      ctx.unlockQuest('orbit-launch', 'Orbit Launched', 30);
       gsap.to(camera.position, {
         z: 7.5,
         duration: prefersReduced ? 0 : 0.5,

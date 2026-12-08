@@ -319,7 +319,6 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
     onAsteroidClick = () => {
       if (!memoryNote) return;
       ctx.audio.playSfx('sparkle');
-      ctx.unlockQuest('orb-memory', 'Star Orb Discovered', 40);
       memoryTl?.kill();
       memoryTl = gsap.timeline()
         .fromTo(memoryNote, { opacity: 0, y: 10, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' })
@@ -416,7 +415,6 @@ export function createChapter2Universe(ctx: ChapterContext): ChapterInstance {
         .call(() => {
           ctx.setPhase('settled');
           ctx.audio.playSfx('sparkle');
-          ctx.awardXp(30, 'Name Constellation');
           revealContent.classList.remove('pointer-events-none');
           continueBtn?.classList.remove('pointer-events-none');
           asteroidButton?.classList.remove('pointer-events-none');

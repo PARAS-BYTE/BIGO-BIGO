@@ -131,37 +131,14 @@ export default function App() {
   };
 
   if (!unlocked) {
-    const filledCount = Math.min(8, password.trim().length);
     return (
-      <main className="password-stage flex min-h-[100dvh] items-center justify-center px-5 py-10">
-        <form
-          onSubmit={unlock}
-          className="glass-card flex w-full max-w-[390px] flex-col items-center gap-4 rounded-3xl px-6 py-8 text-center"
-        >
-          <span className="rounded-full border border-[#f4c97a]/40 bg-[#f0bd78]/12 px-3 py-1 font-display text-[11px] tracking-[0.2em] uppercase text-[#f8d497]">
-            Orbit Vault · Security Check
-          </span>
-          <h1 className="font-title text-4xl leading-tight text-[#fff2de] sm:text-5xl [text-shadow:0_0_24px_rgba(240,189,120,0.28)]">
-            For Tammana
-          </h1>
-          <p className="font-display text-sm sm:text-base leading-relaxed text-[#e7cbb2]">
-            A little interactive universe is waiting for you.
-          </p>
-          <label className="mt-1 w-full text-center font-display text-sm text-[#fff2de]" htmlFor="birthday-password">
-            Enter your birthday key (DDMMYYYY)
+      <main className="password-stage flex min-h-[100dvh] items-center justify-center px-6 py-12">
+        <form onSubmit={unlock} className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
+          <h1 className="font-title text-4xl leading-tight text-[#fff2de] sm:text-5xl [text-shadow:0_0_24px_rgba(240,189,120,0.25)]">For Tammana</h1>
+          <p className="font-display text-base leading-relaxed text-[#e7cbb2]">A little world is waiting for you.</p>
+          <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">
+            Enter your birthday (DDMMYYYY)
           </label>
-          <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, idx) => (
-              <span
-                key={idx}
-                className={`h-2.5 w-2.5 rounded-full transition-all duration-200 ${
-                  idx < filledCount
-                    ? 'scale-110 bg-[#f8d497] shadow-[0_0_10px_rgba(248,212,151,0.9)]'
-                    : 'bg-[#fff2de]/20'
-                }`}
-              />
-            ))}
-          </div>
           <input
             id="birthday-password"
             type="password"
@@ -175,15 +152,10 @@ export default function App() {
           />
           {passwordError && (
             <p role="alert" className="font-display text-sm text-[#ffe0aa]">
-              Hint: Enter 0912 followed by your 4-digit birth year.
+              Enter 0912 followed by your 4-digit birth year.
             </p>
           )}
-          <button
-            type="submit"
-            className="gold-cta pulse-halo mt-1 min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold cursor-pointer transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]"
-          >
-            Unlock Simulation ✦
-          </button>
+          <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold cursor-pointer transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
         </form>
       </main>
     );
