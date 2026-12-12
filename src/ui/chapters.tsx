@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   ArrowDown,
-  ArrowRight,
-  FastForward,
   Mic,
   Lightbulb,
   Check,
@@ -21,16 +19,10 @@ import {
   isSwipeCutComplete,
 } from '../engine/cakeLogic';
 import { resolveDisplayWish } from '../engine/gardenLogic';
-import { Crest, Dialog, Guide, Portrait } from './shared';
+import { Avatar, Crest, Dialog, Guide, Portrait } from './shared';
 import { Memories } from './memories';
 
 type Props = { s: ChapterManager };
-const skip = (s: ChapterManager) => (
-  <button className="skip text" onClick={() => (s.index === 1 ? s.next() : s.set('settled'))}>
-    Skip <FastForward size={14} />
-  </button>
-);
-
 function Opening({ s }: Props) {
   const [a, b] = opening(c.friendName)[s.beat];
   const send = s.beat === 2;
@@ -58,7 +50,7 @@ function Opening({ s }: Props) {
         <div className={send ? 'message' : 'beat'} key={a}>
           <h1>{send && s.motion ? typed : a}</h1>
           {send ? (
-            <button className="gold" onClick={s.advance}>
+            <button className="gold" disabled={s.motion && typed !== a} onClick={s.advance}>
               Send <ArrowUpRight size={17} />
             </button>
           ) : (
@@ -66,10 +58,6 @@ function Opening({ s }: Props) {
           )}
         </div>
       </section>
-      <button className="text bottom" onClick={s.advance}>
-        Next <ArrowRight size={17} />
-      </button>
-      {skip(s)}
     </>
   );
 }
@@ -77,13 +65,13 @@ function Opening({ s }: Props) {
 function Wish({ s }: Props) {
   const [wish, set] = useState('');
   return s.phase === 'sealed' ? (
-    <p className="bottom">Saved in the stars</p>
+    <p role="status" className="wish-sent">Your wish is in the stars</p>
   ) : (
     <form
       className="center wish"
       onSubmit={(e) => {
         e.preventDefault();
-        setBirthdayWish(wish || 'May this next year bring you the kind of joy that stays.');
+        setBirthdayWish(wish.trim() || 'May this next year bring you the kind of joy that stays.');
         s.audio.cue('seal');
         s.set('sealed');
       }}
@@ -96,7 +84,10 @@ function Wish({ s }: Props) {
         placeholder="This year, I wish…"
         aria-label="Birthday wish"
         value={wish}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => {
+          s.wishLength = e.target.value.length;
+          set(e.target.value);
+        }}
       />
       <button className="gold">
         Send to the stars <Stars size={18} />
@@ -177,7 +168,7 @@ function Ceremony({ s }: Props) {
       )}
       {p === 'candles' && (
         <>
-          <button className="text skip" onClick={switchLights}>
+          <button className="text light-switch" onClick={switchLights}>
             Lights off
           </button>
           <div className="bottom">
@@ -377,8 +368,9 @@ export function Chapters({ s }: Props) {
       return (
         <>
           <div className="center welcome">
+            <Avatar />
             <h1>{c.friendName}, this one’s for you.</h1>
-            <p className="subtitle">I’m your mate today. I’ll guide you through your birthday story.</p>
+            <p className="subtitle">Ready for a birthday trip through the stars?</p>
           </div>
           <Guide onClick={s.next}>Tap me to begin</Guide>
         </>
@@ -386,9 +378,7 @@ export function Chapters({ s }: Props) {
     case 1:
       return <Opening s={s} />;
     case 2:
-      return s.phase === 'warp' ? (
-        skip(s)
-      ) : (
+      return s.phase === 'warp' ? null : (
         <>
           <div className="universe">
             <h1>{c.friendName}</h1>

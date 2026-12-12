@@ -48,6 +48,32 @@ export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
   return texture;
 }
 export function soft(star = false) {
+  if (star) return paint(256, 256, (c) => {
+    // Falloff, warm atmosphere, a white-hot core and fine diffraction spikes.
+    const aura = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for (const [r, color] of [
+      [0, '#ffffff'], [.035, '#fffffe'], [.071, '#fff4cdf4'], [.14, '#ffdda795'],
+      [.26, '#ffc07f36'], [.48, '#ffb05d0e'], [.75, '#ff9f4d02'], [1, '#ff9c4100'],
+    ] as const) aura.addColorStop(r, color);
+    c.fillStyle = aura;
+    c.fillRect(0, 0, 256, 256);
+    c.translate(128, 128);
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 8; i++) {
+      const length = i % 2 ? 69 : i % 4 ? 108 : 128;
+      const beam = c.createLinearGradient(0, 0, 0, length);
+      beam.addColorStop(0, '#fff7d9');
+      beam.addColorStop(.42, i % 2 ? '#ffdb9944' : '#ffe3b6b0');
+      beam.addColorStop(1, '#ffe9b800');
+      c.fillStyle = beam;
+      c.beginPath();
+      c.moveTo(-9, 0);
+      c.quadraticCurveTo(-1.6, 15, 0, length);
+      c.quadraticCurveTo(1.6, 15, 9, 0);
+      c.fill();
+      c.rotate(Math.PI / 4);
+    }
+  });
   return paint(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (const [t, a] of [
@@ -60,18 +86,6 @@ export function soft(star = false) {
       g.addColorStop(t, 'rgba(255,255,255,' + a + ')');
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
-    if (star) {
-      c.translate(64, 64);
-      c.fillStyle = 'white';
-      for (let i = 0; i < 4; i++) {
-        c.beginPath();
-        c.moveTo(-4, 0);
-        c.lineTo(0, 64);
-        c.lineTo(4, 0);
-        c.fill();
-        c.rotate(Math.PI / 2);
-      }
-    }
   });
 }
 export function glow(p: T.Object3D, color: number, size: number, x = 0, y = 0, z = 0, star = false) {
@@ -142,6 +156,7 @@ export class Stage {
   zoom = 1;
   light = 1;
   flash = 0;
+  pixelRatio = 1;
   private point = new V();
   private interactive = new Map<T.Object3D, number>();
   private caster = new T.Raycaster();

@@ -81,7 +81,7 @@ export const universe: Director = (s) => {
     shot(s, fly, 0.15);
     s.light = 0.77;
     saturn.p.position.copy(s.frame(-0.765, 0.69, 16));
-    saturn.p.scale.setScalar(s.portrait ? 0.96 : 1.56);
+    saturn.p.scale.setScalar(s.portrait ? 0.82 : 1.56);
     saturn.globe.rotation.y = s.drift * 0.05;
     moon.p.position.copy(s.frame(0.82, -0.42, 15));
     moon.p.scale.setScalar(s.portrait ? 0.34 : 0.8);
@@ -89,6 +89,7 @@ export const universe: Director = (s) => {
     dust(fly * 4);
     rock.position.copy(s.frame(0.62, 0.56, 7));
     rock.rotation.y = s.drift * 0.23;
+    rock.scale.setScalar(s.portrait ? .78 : 1);
     s.anchor(0, rock);
     rush.visible = a < 3.3;
     if (rush.visible) {
@@ -102,7 +103,7 @@ export const universe: Director = (s) => {
       g.attributes.position.needsUpdate = true;
     }
     const fit = Math.min(1.2, s.aspect * 0.78);
-    pts.material.size = 0.104 * Math.sqrt(fit);
+    pts.material.size = 0.093 * Math.sqrt(fit);
     pts.material.opacity = 0.5 + 0.48 * form;
     if (form === 1 && lastFit === fit) return;
     lastFit = form === 1 ? fit : -1;

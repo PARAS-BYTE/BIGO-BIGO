@@ -30,7 +30,6 @@ const chords = [
 /** One gesture-unlocked bus, including media, effects and the crossfading ambient score. */
 export class AudioManager {
   readonly voice = new VoiceEngine();
-  muted = false;
   playing = false;
   pulse = 0;
   private ac?: AudioContext;
@@ -47,11 +46,14 @@ export class AudioManager {
   private pads: OscillatorNode[] = [];
   private padGain?: GainNode;
   constructor(private url: string) {}
+  get needsGesture() {
+    return !this.playing || this.ac?.state !== 'running' || this.song?.paused;
+  }
   start() {
     if (!this.ac && window.AudioContext) {
       const a = (this.ac = new AudioContext());
       this.master = a.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.82;
+      this.master.gain.value = 0.82;
       this.master.connect(a.destination);
       this.bed = a.createGain();
       this.bed.connect(this.master);
@@ -72,11 +74,6 @@ export class AudioManager {
     }
     this.pause(false);
   }
-  setMuted(on: boolean) {
-    this.muted = on;
-    if (on) this.voice.stop();
-    if (this.ac) this.master.gain.setTargetAtTime(on ? 0 : 0.82, this.ac.currentTime, 0.02);
-  }
   pause(on: boolean) {
     if (!this.ac) return;
     this.playing = !on;
@@ -90,7 +87,7 @@ export class AudioManager {
     }
   }
   say(text: string) {
-    if (!this.muted && this.playing) this.voice.speak(text);
+    if (this.playing) this.voice.speak(text);
   }
   score(index: number) {
     const a = this.ac;
@@ -183,7 +180,7 @@ export class AudioManager {
     o.stop(t + d);
   }
   cue(type: Cue, index = 0, pan = 0) {
-    if (!this.ac || this.muted || !this.playing) return;
+    if (!this.ac || !this.playing) return;
     const chime = [523, 587, 659, 784, 880, 988, 1046][index % 7];
     switch (type) {
       case 'firework': {

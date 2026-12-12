@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { AudioManager } from './audioManager';
-import { chapters, opening, type Quality } from './storyLogic';
+import { chapters, opening } from './storyLogic';
 import { getInitialChapterFromSearch } from './chapterLogic';
 import { computeAudioRms, isBlowDetected, setBirthdayWish } from './cakeLogic';
 import { advanceMoonTapCount } from './gardenLogic';
@@ -8,7 +8,7 @@ import { diary } from './diary';
 
 export class ChapterManager {
   audio = new AudioManager(CONFIG.musicUrl);
-  dob = sessionStorage.getItem('birthday-dob') || CONFIG.birthdayDate;
+  dob = CONFIG.birthdayDate;
   index = -1;
   phase = 'lock';
   time = 0;
@@ -19,11 +19,10 @@ export class ChapterManager {
   modal: number | null = null;
   moon = 0;
   cut = 0;
+  wishLength = 0;
   motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  paused = false;
-  settings = false;
-  quality: Quality | 'auto' = 'auto';
-  level: Quality = 'medium';
+  readonly level = 'ultra';
+  private presented = false;
   fallback = true;
   mic = '';
   private stream?: MediaStream;
@@ -52,7 +51,7 @@ export class ChapterManager {
     return this.time - this.phaseAt;
   }
   get stopped() {
-    return this.paused || this.settings || document.hidden;
+    return document.hidden;
   }
   get backdrop() {
     return chapters[Math.max(0, this.index)][2];
@@ -61,14 +60,39 @@ export class ChapterManager {
     return (this.index === 4 && this.phase !== 'lights') || this.index === 5 || this.phase === 'final';
   }
   start() {
-    if (sessionStorage.getItem('birthday-unlocked') === 'yes') this.enter();
+    let resume = false;
+    try {
+      this.dob = sessionStorage.getItem('birthday-dob') || CONFIG.birthdayDate;
+      resume = sessionStorage.getItem('birthday-unlocked') === 'yes';
+    } catch {
+      // Some embedded browsers disable storage. The invitation still works in memory.
+    }
+    if (resume) this.enter();
     document.addEventListener('visibilitychange', this.sync);
     this.raf = requestAnimationFrame(this.frame);
   }
+  // Fullscreen needs a trusted gesture. Do not trap visitors who exit with Escape.
+  present() {
+    if (this.presented || document.fullscreenElement) return;
+    this.presented = true;
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+    try {
+      if (document.fullscreenEnabled && el.requestFullscreen)
+        void el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else el.webkitRequestFullscreen?.();
+    } catch {
+      // In-app browsers can restrict fullscreen. Keep the viewport-filling stage.
+    }
+  }
   unlock(dob: string) {
+    this.present();
     this.dob = dob;
-    sessionStorage.setItem('birthday-dob', dob);
-    sessionStorage.setItem('birthday-unlocked', 'yes');
+    try {
+      sessionStorage.setItem('birthday-dob', dob);
+      sessionStorage.setItem('birthday-unlocked', 'yes');
+    } catch {
+      // Keep the entered date in this instance until the page closes.
+    }
     this.enter();
   }
   enter() {
@@ -80,7 +104,7 @@ export class ChapterManager {
     this.refresh();
   };
   gesture = () => {
-    if (!this.audio.playing && !this.stopped) {
+    if (this.audio.needsGesture && !this.stopped) {
       this.audio.start();
       this.audio.score(Math.max(0, this.index));
     }
@@ -95,11 +119,26 @@ export class ChapterManager {
     this.read.clear();
     this.closed.clear();
     this.modal = null;
-    this.beat = this.moon = this.cut = 0;
+    this.beat = this.moon = this.cut = this.wishLength = 0;
     document.body.dataset.chapter = String(i);
     document.body.dataset.chapterId = chapters[i][0];
     this.set(chapters[i][1]);
     if (i === 1) this.narrate();
+    // Warm only the next set of photographs, after the invitation has opened.
+    if (i === 4 || i === 6) {
+      const images =
+        i === 4
+          ? [
+              ...CONFIG.friendsMessages.map(({ name }) => '/people/' + name.toLowerCase() + '.PNG'),
+              '/people/ajay.PNG',
+            ]
+          : [...CONFIG.photos.map(({ url }) => url), '/memories/ours.jpeg'];
+      for (const url of images) {
+        const photo = new Image();
+        photo.fetchPriority = 'low';
+        photo.src = url;
+      }
+    }
   }
   next = () => {
     this.audio.cue(this.index < 3 ? 'warp' : 'chime');
@@ -176,13 +215,14 @@ export class ChapterManager {
     this.modal = null;
     this.refresh();
   };
-  turn = () => {
-    if (this.beat === diary.length - 1) {
+  turn = (step: -1 | 1 = 1) => {
+    if (this.phase !== 'note' || (step < 0 && this.beat === 0)) return;
+    if (step > 0 && this.beat === diary.length - 1) {
       this.audio.cue('seal');
       this.next();
       return;
     }
-    this.beat++;
+    this.beat += step;
     this.audio.cue('page');
     this.set('note');
     this.audio.say(diary[this.beat].line);
@@ -238,7 +278,7 @@ export class ChapterManager {
         if (t > (fast ? 0.1 : 2.6)) this.set('ready');
         break;
       case 'typing':
-        if (t > (this.beat === 2 ? 3.5 : 3.1) && (!this.audio.voice.talking || t > 7)) this.advance();
+        if (t > (this.beat === 2 ? 3.6 : this.beat === 0 ? 3.75 : 2.55) && (!this.audio.voice.talking || t > 7)) this.advance();
         break;
       case 'warp':
         if (t > (fast ? 0.2 : 5)) {
@@ -247,7 +287,7 @@ export class ChapterManager {
         }
         break;
       case 'sealed':
-        if (t > (fast ? 0.2 : 1.2)) this.next();
+        if (t > (fast ? 0.6 : 2.85)) this.next();
         break;
       case 'blowing':
         if (t > (fast ? 0.25 : 1.55)) {
@@ -292,7 +332,7 @@ export class ChapterManager {
       case 'garden':
         if (
           this.closed.size - Number(this.closed.has(-1)) >= CONFIG.reasons.length &&
-          this.time - Math.max(...this.closed.values()) > (fast ? 0.1 : 1.25)
+          this.time - Math.max(...this.closed.values()) > (fast ? 0.1 : 1.65)
         )
           this.set('garden-ready');
         break;

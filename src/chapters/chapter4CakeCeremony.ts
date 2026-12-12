@@ -11,6 +11,9 @@ export const cake: Director = (s) => {
     key = table(s, 3.45),
     pastry = confection(s.scene),
     dust = motes(s, 620, 12, true);
+  // Only the change from whole cake to sliced cake alters the shadow casters.
+  key.shadow.autoUpdate = false;
+  key.shadow.needsUpdate = true;
   const light = new T.PointLight(0xffa343, 1, 5);
   light.position.set(0, 3.45, 0.24);
   s.scene.add(light);
@@ -29,7 +32,8 @@ export const cake: Director = (s) => {
   });
   const brass = gold(),
     waxMat = new T.MeshStandardMaterial({ map: wax, roughness: 0.54 });
-  const flameMat = new T.MeshBasicMaterial({ color: new T.Color(3, 1.22, 0.24) });
+  const flameMat = new T.MeshBasicMaterial({ color: new T.Color(3.5, .65, .055), transparent: true, opacity: .82, depthWrite: false });
+  const innerMat = new T.MeshBasicMaterial({ color: new T.Color(5, 3.4, .87) });
   const candles = new T.Group();
   pastry.base.add(candles);
   const flames = getCandlePositions(5, 0.494, 2.28).map(({ x, y, z }, i) => {
@@ -75,6 +79,8 @@ export const cake: Director = (s) => {
       0.715,
       16,
     );
+    const heart = mesh(flame, flame.geometry, innerMat, 0, .008);
+    heart.scale.set(.63, .63, .63);
     const halo = glow(flame, 0xff8625, 0.77, 0, 0.09, 0);
     const smoke = new T.Sprite(
       new T.SpriteMaterial({
@@ -135,9 +141,9 @@ export const cake: Director = (s) => {
     );
     s.look(aim, fov, 0.1);
     s.focus -= 0.67;
-    s.aperture = 5;
+    s.aperture = 0;
     s.light = 0.09 + 0.69 * on;
-    s.zoom = 1 + 0.06 * on;
+    s.zoom = 1 + (s.portrait ? 0.012 : 0.035) * on;
     key.intensity = 0.17 + on * 1.51;
     s.scene.environmentIntensity = 0.09 + 0.32 * on;
     const flick = 1 + 0.055 * Math.sin(s.drift * 12) + 0.04 * Math.cos(s.drift * 23);
@@ -182,10 +188,11 @@ export const cake: Director = (s) => {
     server.rotation.y = -1.26;
     server.rotation.z = 0.06;
     server.position.set(0.25, 2.95 - 2.36 * st.cut + progress(slice, 0.04, 0.53) * 3.2, 0.75);
+    if (pastry.cut.visible !== (slice > 0.18)) key.shadow.needsUpdate = true;
     pastry.cut.visible = slice > 0.18;
     pastry.solid.visible = !pastry.cut.visible;
     portion.visible = cutting;
-    portion.position.set(1.14 + slice * 0.28, 0.02, 1.59);
+    portion.position.set(1.14 + slice * 0.28, 0.02, 1.72);
     portion.rotation.y = -0.55;
     const p = progress(slice, 0.15, 0.78);
     portion.children.slice(2).forEach((o) => {

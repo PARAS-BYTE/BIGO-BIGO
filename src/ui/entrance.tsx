@@ -37,7 +37,7 @@ export function Entrance({ s }: { s: ChapterManager }) {
               inputMode="numeric"
               type={show ? 'text' : 'password'}
               autoComplete="off"
-              placeholder="Enter your password"
+              placeholder="Password"
               maxLength={8}
               aria-invalid={error}
               value={pin}

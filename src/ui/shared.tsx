@@ -4,6 +4,13 @@ import { CONFIG } from '../config';
 export function Portrait({ name = CONFIG.friendName }: { name?: string }) {
   return <img className="portrait" src={'/people/' + name.toLowerCase() + '.PNG'} alt={name} />;
 }
+export function Avatar() {
+  return (
+    <span className="avatar">
+      <img src="/avatar.webp" alt={CONFIG.friendName + '’s illustrated avatar'} />
+    </span>
+  );
+}
 export function Guide({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button
@@ -11,7 +18,7 @@ export function Guide({ children, onClick }: { children: ReactNode; onClick: () 
       aria-label={typeof children === 'string' ? children : undefined}
       onClick={onClick}
     >
-      <Portrait />
+      <Avatar />
       <span>{children}</span>
       <ArrowRight size={17} />
     </button>

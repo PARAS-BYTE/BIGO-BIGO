@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { BookOpen, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOpen, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { CONFIG as c } from '../config';
 import { type ChapterManager } from '../engine/chapterManager';
 import { diary, ageToday } from '../engine/diary';
@@ -17,8 +17,6 @@ export function Memories({ s }: { s: ChapterManager }) {
     if (s.phase === 'ours') s.audio.say('ekloti picture we have together till now');
     if (s.phase === 'note') s.audio.say(diary[0].line);
   }, [s.phase, s]);
-  const entry = diary[s.beat],
-    last = s.beat === diary.length - 1;
   const ours = (
     <figure className="ours">
       <img src="/memories/ours.jpeg" alt="Our selfie together" />
@@ -46,17 +44,22 @@ export function Memories({ s }: { s: ChapterManager }) {
               }}
             >
               <img src={p.url} alt={'Photo ' + (i + 1) + ' of ' + c.friendName} />
+              {s.read.has(i) && <Check size={23} className="seen" aria-hidden="true" />}
             </button>
           ))}
         </div>
-        <Guide onClick={() => go('ours')}>Move ahead</Guide>
+        {s.read.size >= c.photos.length ? (
+          <Guide onClick={() => go('ours')}>See our selfie</Guide>
+        ) : (
+          <p className="bottom count" aria-live="polite">{s.read.size} of {c.photos.length} photos opened</p>
+        )}
       </>
     );
   if (s.phase === 'ours')
     return (
       <>
         <div className="center">{ours}</div>
-        <Guide onClick={() => go('final')}>Move ahead</Guide>
+        <Guide onClick={() => go('final')}>Celebrate</Guide>
       </>
     );
   if (s.phase === 'final')
@@ -85,23 +88,79 @@ export function Memories({ s }: { s: ChapterManager }) {
         <Guide onClick={() => go('note')}>Open diary</Guide>
       </>
     );
+  return <Diary s={s} />;
+}
+
+function Diary({ s }: { s: ChapterManager }) {
+  const [turn, setTurn] = useState<'open' | 'forward' | 'back' | 'seal' | null>(
+    s.motion ? 'open' : null,
+  );
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const last = s.beat === diary.length - 1;
+  const move = (back = false) => {
+    if (turn || (back && !s.beat)) return;
+    if (!back && last && s.motion) {
+      s.audio.cue('seal');
+      setTurn('seal');
+      return;
+    }
+    if (s.motion) setTurn(back ? 'back' : 'forward');
+    s.turn(back ? -1 : 1);
+  };
+  const page = (i: number) => (
+    <>
+      <BookOpen size={22} aria-hidden="true" />
+      <h2>{c.friendName}’s Keepsake Diary</h2>
+      <small>{formatDateFriendly(s.dob)}</small>
+      <div className="entry">
+        <h3>{diary[i].tag}</h3>
+        <p>{diary[i].line}</p>
+      </div>
+    </>
+  );
   return (
-    <div className="center">
-      <section className="diary">
-        <BookOpen size={22} />
-        <h2>{c.friendName}’s Keepsake Diary</h2>
-        <small>{formatDateFriendly(s.dob)}</small>
-        <div key={s.beat} aria-live="polite">
-          <h3>{entry.tag}</h3>
-          <p>{entry.line}</p>
+    <div className="center binding">
+      <section className="diary"
+        onTouchStart={({ touches }) => {
+          const touch = touches[0];
+          start.current = touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={({ changedTouches }) => {
+          if (!start.current) return;
+          const dx = changedTouches[0].clientX - start.current.x;
+          const dy = changedTouches[0].clientY - start.current.y;
+          start.current = null;
+          if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.4) && (dx > 0 || !last))
+            move(dx > 0);
+        }}>
+        <div className="paper" aria-live="polite" aria-atomic="true">
+          {page(turn === 'back' ? s.beat + 1 : s.beat)}
         </div>
+        {turn && (
+          <div key={s.beat} className={'leaf ' + turn} aria-hidden="true"
+            onAnimationEnd={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (turn === 'seal') s.next();
+              else setTurn(null);
+            }}>
+            {turn === 'open' || turn === 'seal' ? (
+              <div className="cover">
+                <BookOpen size={35} />
+                <h2>{c.friendName}’s<br />Keepsake Diary</h2>
+                <small>{formatDateFriendly(s.dob)}</small>
+              </div>
+            ) : (
+              <div className="paper">{page(turn === 'back' ? s.beat : s.beat - 1)}</div>
+            )}
+            <div className="verso" />
+          </div>
+        )}
         <footer>
-          <small>
-            Page {s.beat + 1} of {diary.length}
-          </small>
-          <button className="text" onClick={s.turn}>
-            {last ? 'Seal & Replay' : 'Turn page'}
-            <ArrowRight size={16} />
+          <button className="icon" aria-label="Previous page" disabled={!s.beat || !!turn}
+            onClick={() => move(true)}><ArrowLeft /></button>
+          <small>Page {s.beat + 1} of {diary.length}</small>
+          <button className="text" disabled={!!turn} onClick={() => move()}>
+            {last ? 'Seal & Replay' : 'Turn page'} <ArrowRight size={16} />
           </button>
         </footer>
       </section>

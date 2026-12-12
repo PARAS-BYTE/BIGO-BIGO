@@ -20,16 +20,19 @@ export function motes(s: Stage, count: number, spread: number, fireflies = false
     blending: T.AdditiveBlending,
     uniforms: {
       time: { value: 0 },
-      size: { value: fireflies ? 80 : 31 },
-      map: { value: soft(!fireflies) },
+      size: { value: fireflies ? 61 : 42 },
+      map: { value: soft() },
+      density: { value: 1 },
       wind: { value: fireflies ? 0.26 : 0.03 },
     },
-    vertexShader: `uniform float time,size,wind;varying vec3 tint;
+    vertexShader: `uniform float time,size,wind,density;varying vec3 tint;
       void main(){vec3 p=position;float seed=p.x*9.+p.z*8.;
         p.y+=wind*sin(time*1.6+seed);p.x+=wind*cos(time*.87+seed);
         vec4 view=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*view;
-        float tw=.62+.38*sin(time*1.7+seed);tint=color*tw;
-        gl_PointSize=clamp(size*(.45+tw)/-view.z,1.5,25.);}`,
+        float tw=.65+.35*sin(time*(1.4+.6*cos(seed))+seed);
+        float mag=fract(sin(seed)*743.932);
+        tint=color*tw*(.25+mag*mag);
+        gl_PointSize=density*clamp(size*(.3+tw)*(.45+.8*mag)/-view.z,1.8,19.);}`,
     fragmentShader: `varying vec3 tint;uniform sampler2D map;
       void main(){gl_FragColor=vec4(tint,texture2D(map,gl_PointCoord).a);}`,
   });
@@ -37,6 +40,7 @@ export function motes(s: Stage, count: number, spread: number, fireflies = false
   s.scene.add(field);
   return (z = 0) => {
     mat.uniforms.time.value = s.drift;
+    mat.uniforms.density.value = s.pixelRatio;
     field.position.z = z;
     field.rotation.z = s.drift * 0.002;
   };

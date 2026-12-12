@@ -29,21 +29,21 @@ export function opening(name: string) {
   ];
 }
 export const profiles = {
-  low: { dpr: 1, scale: 0.46, shadow: 0, samples: 0 },
-  medium: { dpr: 1.25, scale: 0.68, shadow: 512, samples: 0 },
-  high: { dpr: 1.65, scale: 1, shadow: 1024, samples: 2 },
-  ultra: { dpr: 2, scale: 1.45, shadow: 2048, samples: 4 },
+  ultra: { dpr: 2.5, scale: 1.45, shadow: 2048, samples: 4 },
 };
-export type Quality = keyof typeof profiles;
-export function deviceLevel(software: boolean, cores: number, phone: boolean): Quality {
-  if (software || cores <= 2) return 'low';
-  if (phone || cores <= 6) return 'medium';
-  return 'high';
+type World = (typeof chapters)[number][2];
+const tall = { gate: 'arch-tall', sky: 'sky-tall', hall: 'pavilion', garden: 'lake-tall' };
+const tablet = { gate: 'portrait', sky: 'sky-tall', hall: 'hall-tall', garden: 'garden-tall' };
+export function scenery(world: World, aspect: number) {
+  if (aspect >= 1) return world;
+  return (aspect < 0.65 ? tall : tablet)[world];
 }
+// Keep the full geometry, shadow and particle budgets even when fill rate is limited.
 export function nextResolution(current: number, avgMs: number, ceiling: number) {
-  if (avgMs > 29) return Math.max(0.62, current * 0.85);
-  if (avgMs < 18) return Math.min(ceiling, current + 0.08);
-  return current;
+  const floor = Math.min(1.6, ceiling);
+  if (avgMs > 32) return Math.max(floor, current * 0.9);
+  if (avgMs < 19) return Math.min(ceiling, current + 0.1);
+  return Math.min(ceiling, Math.max(floor, current));
 }
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export function ease(x: number) {

@@ -5,7 +5,7 @@ import { CONFIG } from '../config';
 import {
   chapters,
   resolveBirthday,
-  deviceLevel,
+  scenery,
   nextResolution,
   profiles,
   progress,
@@ -45,16 +45,19 @@ test('all served personal assets exist with their exact filename case and origin
     assert.ok(readFileSync('Images/' + original).equals(readFileSync('public' + url)));
   }
   assert.ok(readFileSync('public' + CONFIG.musicUrl).length > 0);
-  for (const name of ['portrait', 'hall-tall', 'garden-tall', ...chapters.map((c) => c[2])])
+  for (const name of chapters.flatMap(([, , world]) => [0.45, 0.8, 1.7].map((a) => scenery(world, a))))
     assert.equal(readFileSync('public/worlds/' + name + '.webp').toString('ascii', 8, 12), 'WEBP');
 });
-test('automatic profiles prefer smaller budgets and resolution stays bounded', () => {
-  assert.equal(deviceLevel(true, 16, false), 'low');
-  assert.equal(deviceLevel(false, 8, true), 'medium');
-  assert.equal(deviceLevel(false, 12, false), 'high');
-  assert.equal(nextResolution(0.62, 50, 1), 0.62);
+test('Ultra is fixed and dense portrait displays retain a sharp rendering floor', () => {
+  assert.deepEqual(Object.keys(profiles), ['ultra']);
+  assert.equal(nextResolution(1.6, 50, 2.5), 1.6);
+  assert.equal(nextResolution(1, 50, 1), 1);
   assert.equal(nextResolution(1.98, 12, 2), 2);
-  assert.ok(profiles.ultra.shadow > profiles.medium.shadow);
+  assert.equal(scenery('sky', 390 / 844), 'sky-tall');
+  assert.equal(scenery('hall', 390 / 844), 'pavilion');
+  assert.equal(scenery('gate', 768 / 1024), 'portrait');
+  for (const [, , world] of chapters) assert.equal(scenery(world, 1.4), world);
+  assert.ok(readFileSync('public/avatar.webp').length > 0);
 });
 test('camera easing clamps to the shot and has a monotone envelope', () => {
   assert.equal(progress(0, 1, 3), 0);

@@ -8,7 +8,7 @@ const mobile = process.argv.includes('--mobile');
 const fallback = process.argv.includes('--fallback');
 const normal = process.argv.includes('--motion');
 const synthetic = process.argv.includes('--microphone');
-const quality = process.env.STORY_QUALITY || 'low';
+
 const folder = path.resolve('qa/screens', fallback ? 'fallback' : mobile ? 'mobile' : 'desktop');
 fs.mkdirSync(folder, { recursive: true });
 const log = (...args) => fs.appendFileSync(folder + '/run.log', JSON.stringify(args) + '\n');
@@ -28,6 +28,7 @@ try {
     viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 600 },
     hasTouch: mobile,
     isMobile: mobile,
+    deviceScaleFactor: Number(process.env.STORY_DPR || 1),
     reducedMotion: normal ? 'no-preference' : 'reduce',
   });
   const errors = [];
@@ -92,7 +93,7 @@ try {
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="260"><rect width="200" height="260" fill="#745475"/></svg>',
     }),
   );
-  page.setDefaultTimeout(32000);
+  page.setDefaultTimeout(60000);
   const base = 'http://127.0.0.1:' + port;
   const wait = (t) => page.waitForTimeout(t);
   const btn = (name) => page.getByRole('button', { name, exact: true });
@@ -108,7 +109,10 @@ try {
   const shot = async (name, delay = 540) => {
     await wait(delay);
     await page.screenshot({ path: path.join(folder, name + '.jpg'), quality: 91 });
-    if (!fallback) assert.equal(await page.locator('main.illustrated').count(), 0);
+    assert.equal(await page.getByRole('button', {name: /^(Mute|Unmute|Settings|Pause|Resume|Skip|Next)$/}).count(), 0);
+    assert.equal(await page.locator('main').getAttribute('data-quality'), 'ultra');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+    assert.equal(await page.locator('main.illustrated').count(), fallback ? 1 : 0);
     log(
       name,
       await page.evaluate(() => [
@@ -133,22 +137,18 @@ try {
   await input.fill('09122005');
   await click('Open the story');
   if (!from) {
-    await shot('01-gate', normal ? 1300 : 480);
-    await click('Pause');
-    await page.locator('dialog .gold').click();
-    await click('Mute');
-    await click('Unmute');
-    await click('Settings');
-    await page.getByRole('combobox').selectOption(quality);
-    await click('Close');
+    if (normal && !fallback) await shot('01-transition', 590);
+    await shot('01-gate', normal ? 2450 : 480);
+    assert.ok(await page.evaluate(() => !document.fullscreenEnabled || !!document.fullscreenElement));
     await click('Tap me to begin');
     await phase('typing');
-    await shot('02-opening', normal ? 1450 : 580);
-    await click('Next');
-    await click('Skip');
+    await shot('02-opening', normal ? 1760 : 580);
+    await page.getByText('Today is yours.', {exact: true}).waitFor();
+    await shot('02-today', normal ? 380 : 100);
+    assert.equal(await page.locator('.line').evaluate(el => getComputedStyle(el).overflow), 'visible');
     if (normal) {
-      await shot('03-flight', 1350);
-      if (await btn('Skip').count()) await click('Skip');
+      await phase('warp');
+      await shot('03-flight', 1750);
     }
     await phase('settled');
     await shot('03-universe');
@@ -157,11 +157,12 @@ try {
     await page.keyboard.press('Escape');
     await click('Keep going');
     await phase('wish');
-    await shot('04-wish', normal ? 1250 : 490);
+    await shot('04-wish', normal ? 2350 : 490);
     await page.getByLabel('Birthday wish').fill('A sky full of stories');
     await click('Send to the stars');
+    if (normal) await shot('04-sent', 1050);
     await phase('lights');
-    await shot('05-dim', normal ? 1250 : 540);
+    await shot('05-dim', normal ? 2400 : 540);
     await click('Turn on lights');
     await phase('candles');
     await shot('05-candles', normal ? 1650 : 680);
@@ -221,7 +222,7 @@ try {
   await click('See the flowers');
   await phase('lantern');
   if (!from) assert.match(await page.locator('.lantern').innerText(), /A sky full of stories/);
-  await shot('07-wish', normal ? 1300 : 490);
+  await shot('07-wish', normal ? 2200 : 490);
   await click('Release lantern');
   await phase('garden');
   await shot('07-flowers', normal ? 1850 : 550);
@@ -235,22 +236,29 @@ try {
   await shot('07-stars');
   await click('See our photos');
   await phase('photo-string');
-  await shot('08-photos', normal ? 1400 : 510);
+  await shot('08-photos', normal ? 2150 : 510);
   for (let i = 1; i <= 5; i++) {
+    assert.equal(await btn('See our selfie').count(), 0);
     await click('Open photo ' + i);
     await page.locator('dialog .close').click();
   }
-  await click('Move ahead');
+  await click('See our selfie');
   await shot('08-ours');
-  await click('Move ahead');
+  await click('Celebrate');
   await phase('final');
   if (normal && !fallback) await click('Light the sky');
   await shot('08-finale', 1800);
   await click('Read my letter');
   await page.locator('dialog .close').click();
   await click('Open diary');
-  await shot('08-diary');
-  for (let i = 0; i < 4; i++) await click('Turn page');
+  await shot('08-diary', normal ? 1550 : 540);
+  await click('Turn page');
+  await click('Previous page');
+  await page.getByText('Page 1 of 5').waitFor();
+  for (let i = 0; i < 4; i++) {
+    await click('Turn page');
+    await page.getByText('Page ' + (i + 2) + ' of 5').waitFor();
+  }
   await click('Seal & Replay');
   await phase('ready');
   await ready();
