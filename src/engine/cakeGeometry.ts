@@ -1,5 +1,5 @@
 import type * as ThreeTypes from 'three';
-import type { ThreeModule } from '../lib/cdnLibs';
+type ThreeModule = typeof import('three');
 
 /**
  * Builds a composite procedural 3D cake knife (brushed steel blade + gold bolster + walnut handle).
@@ -72,7 +72,7 @@ export interface SliceBuildOptions {
  */
 export function createCakeSliceOnPlate(
   THREE: ThreeModule,
-  options: SliceBuildOptions = {}
+  options: SliceBuildOptions = {},
 ): ThreeTypes.Group {
   const { isHero = false, includePlate = true } = options;
   const group = new THREE.Group();
@@ -95,7 +95,7 @@ export function createCakeSliceOnPlate(
 
     const plate = new THREE.Mesh(
       new THREE.CylinderGeometry(plateRadius, plateRadius * 0.76, 0.065, 24),
-      plateMat
+      plateMat,
     );
     plate.position.y = 0.032;
     group.add(plate);
@@ -156,81 +156,17 @@ export function createCakeSliceOnPlate(
   // Cream piping pearl at back crust + glossy cherry on top
   const dollop = new THREE.Mesh(
     new THREE.SphereGeometry(isHero ? 0.085 : 0.068, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.45 })
+    new THREE.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.45 }),
   );
   dollop.position.set(-wedgeLen * 0.3, y3 + glazeH + 0.04, 0);
   group.add(dollop);
 
   const cherry = new THREE.Mesh(
     new THREE.SphereGeometry(isHero ? 0.088 : 0.072, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0xd9264b, roughness: 0.14, metalness: 0.06 })
+    new THREE.MeshStandardMaterial({ color: 0xd9264b, roughness: 0.14, metalness: 0.06 }),
   );
   cherry.position.set(-wedgeLen * 0.24, y3 + glazeH + (isHero ? 0.13 : 0.105), 0);
   group.add(cherry);
 
   return group;
-}
-
-/**
- * Generates a soft procedural knife-slicing swoosh + gentle ceramic plate clink via Web Audio API.
- */
-export function playKnifeSliceSound(muted: boolean): void {
-  if (muted) return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    // 1. Soft filtered swoosh (blade gliding cleanly through frosting & sponge)
-    const sampleCount = Math.floor(ctx.sampleRate * 0.24);
-    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < sampleCount; i++) {
-      const env = Math.sin((i / sampleCount) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * env * 0.65;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(2400, now);
-    filter.frequency.exponentialRampToValueAtTime(880, now + 0.22);
-    filter.Q.setValueAtTime(1.6, now);
-
-    const swooshGain = ctx.createGain();
-    swooshGain.gain.setValueAtTime(0.001, now);
-    swooshGain.gain.linearRampToValueAtTime(0.24, now + 0.04);
-    swooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-    noise.connect(filter);
-    filter.connect(swooshGain);
-    swooshGain.connect(ctx.destination);
-    noise.start(now);
-
-    // 2. Soft ceramic plate clink when slice lands
-    const clink = ctx.createOscillator();
-    const clinkGain = ctx.createGain();
-    clink.type = 'sine';
-    clink.frequency.setValueAtTime(1420, now + 0.22);
-    clink.frequency.exponentialRampToValueAtTime(1180, now + 0.34);
-    clinkGain.gain.setValueAtTime(0.001, now + 0.22);
-    clinkGain.gain.linearRampToValueAtTime(0.09, now + 0.235);
-    clinkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-    clink.connect(clinkGain);
-    clinkGain.connect(ctx.destination);
-    clink.start(now + 0.22);
-    clink.stop(now + 0.45);
-
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 900);
-  } catch {
-    // Gracefully ignore restricted audio contexts
-  }
 }

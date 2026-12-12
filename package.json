@@ -8,9 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test src/engine/*.test.ts",
+    "test:browser": "node qa/tour.mjs"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
@@ -21,6 +25,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "speak-tts": "^2.0.8",
+    "three": "^0.186.0",
     "tone": "^15.1.22",
     "vite": "^8.3.0",
     "zzfx": "^1.4.0"
@@ -30,9 +35,10 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.186.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
+    "playwright-core": "^1.58.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

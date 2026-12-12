@@ -1,6 +1,7 @@
 {
   "name": "Starlight Birthday Orbit",
-  "description": "A mobile-first deep-space interactive birthday experience crafted for a best friend with Three.js starfields and GSAP storytelling.",
-  "requestFramePermissions": ["microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "An interactive birthday journey through a night garden, the stars and a candlelit celebration for Tammana.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
 }

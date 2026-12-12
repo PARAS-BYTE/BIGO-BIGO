@@ -1,209 +1,171 @@
-import { useEffect, useRef, useState } from 'react';
-import { CONFIG } from './config';
-import { loadCdnLibraries } from './lib/cdnLibs';
-import { AudioManager } from './engine/audioManager';
-import { ChapterManager, type ChapterDefinition } from './engine/chapterManager';
-import { getInitialChapterFromSearch } from './engine/chapterLogic';
-import { createChapter0Gate } from './chapters/chapter0Gate';
-import { createChapter1Opening } from './chapters/chapter1Opening';
-import { createChapter2Universe } from './chapters/chapter2Universe';
-import { createChapter4CakeCeremony } from './chapters/chapter4CakeCeremony';
-import { createChapter5Distribution } from './chapters/chapter5Distribution';
-import { createChapter6Garden } from './chapters/chapter6Garden';
-import { createChapter7Memory } from './chapters/chapter7Memory';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Settings2, Volume2, VolumeX, Play, Pause, Maximize, Minimize } from 'lucide-react';
+import { ChapterManager } from './engine/chapterManager';
+import { profiles, type Quality } from './engine/storyLogic';
+import { Dialog } from './ui/shared';
+import { Entrance } from './ui/entrance';
+import { Chapters, Note } from './ui/chapters';
 
-/**
- * Ordered Chapter Registry:
- * Adding new chapters later is as simple as appending or replacing entries here.
- */
-const CHAPTERS: ChapterDefinition[] = [
-  { id: 'gate', label: 'Gate', create: createChapter0Gate },
-  { id: 'opening-lines', label: 'Opening Lines', create: createChapter1Opening },
-  { id: 'enter-universe', label: 'Enter the Universe', create: createChapter2Universe },
-  { id: 'cake-ceremony', label: 'Cake Ceremony', create: createChapter4CakeCeremony },
-  { id: 'cake-distribution', label: 'Cake Distribution', create: createChapter5Distribution },
-  { id: 'garden-of-happiness', label: 'Garden of Happiness', create: createChapter6Garden },
-  { id: 'a-memory-forever', label: 'A Memory Forever', create: createChapter7Memory },
-];
-
-export default function App() {
-  const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const overlayHostRef = useRef<HTMLDivElement | null>(null);
-  const managerRef = useRef<ChapterManager | null>(null);
-
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [ready, setReady] = useState<boolean>(false);
-  const [unlocked, setUnlocked] = useState(() => window.sessionStorage.getItem('birthday-unlocked') === 'yes');
-  const [dob, setDob] = useState<string>(
-    () => window.sessionStorage.getItem('birthday-dob') || CONFIG.birthdayDate
-  );
-  const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState(false);
-
-  useEffect(() => {
-    if (!unlocked) return;
-    let cancelled = false;
-    const audio = new AudioManager(CONFIG.musicUrl);
-
-    loadCdnLibraries()
-      .then(async (libs) => {
-        await Promise.race([
-          Promise.all([
-            document.fonts.load('100px "The Wildeast"'),
-            document.fonts.load('100px "Matcha Style"'),
-          ]),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
-        ]).catch(() => undefined);
-        if (cancelled) return;
-        const canvasHost = canvasHostRef.current;
-        const overlayHost = overlayHostRef.current;
-        if (!canvasHost || !overlayHost) return;
-
-        audio.setGsap(libs.gsap);
-
-        const manager = new ChapterManager({
-          chapters: CHAPTERS,
-          config: { ...CONFIG, birthdayDate: dob },
-          libs,
-          audio,
-          canvasHost,
-          overlayHost,
-          onChapterChange: () => undefined,
-        });
-        managerRef.current = manager;
-        setReady(true);
-
-        const initialIdx = getInitialChapterFromSearch(window.location.search, CHAPTERS.length);
-        manager.goTo(initialIdx, true);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setLoadError(
-            err instanceof Error
-              ? err.message
-              : 'Could not load 3D & animation libraries. Please refresh.'
-          );
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      managerRef.current?.destroy();
-      managerRef.current = null;
-      audio.destroy();
-    };
-  }, [unlocked, dob]);
-
-  useEffect(() => {
-    if (!unlocked) return;
-    const enterFullscreen = () => {
-      if (document.fullscreenEnabled && !document.fullscreenElement) {
-        void document.documentElement.requestFullscreen().catch(() => undefined);
-      }
-    };
-    document.addEventListener('pointerdown', enterFullscreen, { once: true });
-    return () => document.removeEventListener('pointerdown', enterFullscreen);
-  }, [unlocked]);
-
-  const unlock = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const cleaned = password.trim();
-    const match = /^0912(\d{4})$/.exec(cleaned);
-    const birthYear = match ? Number.parseInt(match[1], 10) : 0;
-    const currentYear = new Date().getFullYear();
-
-    if (!match || birthYear < 1940 || birthYear > currentYear) {
-      setPasswordError(true);
-      setPassword('');
-      return;
-    }
-
-    const resolvedDob = `${match[1]}-12-09`;
-    // The submit gesture is required by browsers before they allow fullscreen.
-    if (document.fullscreenEnabled && !document.fullscreenElement) {
-      (document.activeElement as HTMLElement | null)?.blur();
-      void document.documentElement.requestFullscreen().catch(() => undefined);
-    }
-    window.sessionStorage.setItem('birthday-dob', resolvedDob);
-    window.sessionStorage.setItem('birthday-unlocked', 'yes');
-    setDob(resolvedDob);
-    setUnlocked(true);
+function Controls({ s }: { s: ChapterManager }) {
+  const change = () => {
+    s.settings = !s.settings;
+    s.sync();
   };
-
-  if (!unlocked) {
-    return (
-      <main className="password-stage flex min-h-[100dvh] items-center justify-center px-6 py-12">
-        <form onSubmit={unlock} className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
-          <h1 className="font-title text-4xl leading-tight text-[#fff2de] sm:text-5xl [text-shadow:0_0_24px_rgba(240,189,120,0.25)]">For Tammana</h1>
-          <p className="font-display text-base leading-relaxed text-[#e7cbb2]">A little world is waiting for you.</p>
-          <label className="w-full text-left font-display text-sm text-[#fff2de]" htmlFor="birthday-password">
-            Enter the password
-          </label>
-          <input
-            id="birthday-password"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={8}
-            placeholder="••••••••"
-            value={password}
-            onChange={(event) => { setPassword(event.target.value); setPasswordError(false); }}
-            className="min-h-[52px] w-full rounded-xl border border-[#f4c97a]/45 bg-[#0a0a0f]/90 px-4 text-center font-display text-2xl tracking-[0.22em] text-[#fff2de] placeholder:text-[#9ca0ad]/55 outline-none focus-visible:border-[#ffe0aa] focus-visible:ring-2 focus-visible:ring-[#f4c97a]/55"
-          />
-          {passwordError && (
-            <p role="alert" className="font-display text-sm text-[#ffe0aa]">
-              Wrong password. Please try again.
-            </p>
-          )}
-          <button type="submit" className="gold-cta min-h-[48px] w-full rounded-full px-7 py-2 font-display text-base font-semibold cursor-pointer transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#fff2de]">Open the story</button>
-        </form>
-      </main>
-    );
-  }
-
+  const pause = () => {
+    s.paused = !s.paused;
+    s.sync();
+  };
+  const mute = () => {
+    s.audio.setMuted(!s.audio.muted);
+    s.refresh();
+  };
+  const [full, setFull] = useState(false);
+  const [voice, setVoice] = useState(!!s.audio.voice.voice);
+  useEffect(() => {
+    const fs = () => setFull(!!document.fullscreenElement);
+    const voices = () => setVoice(!!s.audio.voice.voice);
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !s.settings && s.modal === null && s.paused) pause();
+    };
+    document.addEventListener('fullscreenchange', fs);
+    window.addEventListener('keydown', keys);
+    window.speechSynthesis?.addEventListener('voiceschanged', voices);
+    return () => {
+      document.removeEventListener('fullscreenchange', fs);
+      window.removeEventListener('keydown', keys);
+      window.speechSynthesis?.removeEventListener('voiceschanged', voices);
+    };
+  }, [s]);
   return (
-    <main className="space-backdrop relative w-full h-[100dvh] overflow-hidden select-none">
-      {/* Isolated WebGL Canvas Host (managed strictly by Chapter init/destroy) */}
-      <div
-        ref={canvasHostRef}
-        data-testid="canvas-host"
-        className="absolute inset-0 z-0 pointer-events-none"
-      />
-
-      {/* Chapter Semantic DOM Overlay Host */}
-      <div
-        ref={overlayHostRef}
-        data-testid="overlay-host"
-        className="absolute inset-0 z-10"
-      />
-
-      {/* Subtle Loading / Error Fallback */}
-      {!ready && !loadError && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-          <p className="font-display text-sm tracking-wide text-[#dfc4af]">
-            Aligning the stars...
-          </p>
-        </div>
-      )}
-
-      {loadError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center px-6">
-          <div className="glass-card max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-3">
-            <h1 className="font-display text-xl font-semibold text-[#fff2de]">
-              Starfield paused
-            </h1>
-            <p className="text-sm text-[#d6d8e0]">{loadError}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="gold-cta min-h-[44px] px-6 py-2 rounded-full font-display font-semibold text-sm cursor-pointer"
+    <>
+      <aside className="controls" inert={s.settings || s.paused} aria-hidden={s.settings || s.paused}>
+        {s.index >= 0 && (
+          <button className="icon" aria-label={s.paused ? 'Resume' : 'Pause'} onClick={pause}>
+            {s.paused ? <Play /> : <Pause />}
+          </button>
+        )}
+        <button className="icon" aria-label={s.audio.muted ? 'Unmute' : 'Mute'} onClick={mute}>
+          {s.audio.muted ? <VolumeX /> : <Volume2 />}
+        </button>
+        <button className="icon" aria-label="Settings" onClick={change}>
+          <Settings2 />
+        </button>
+      </aside>
+      {s.settings && (
+        <Dialog label="Story settings" close={change} kind="settings">
+          <h2>Story settings</h2>
+          <label>
+            Graphics
+            <select
+              value={s.quality}
+              onChange={(e) => {
+                s.quality = e.target.value as Quality | 'auto';
+                s.refresh();
+              }}
             >
-              Try again
+              <option value="auto">Auto · {s.level}</option>
+              {Object.keys(profiles).map((q) => (
+                <option value={q} key={q}>
+                  {q[0].toUpperCase() + q.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Reduce motion
+            <input
+              type="checkbox"
+              checked={!s.motion}
+              onChange={() => {
+                s.motion = !s.motion;
+                s.refresh();
+              }}
+            />
+          </label>
+          <label>
+            Local narration
+            <input
+              type="checkbox"
+              disabled={!voice}
+              checked={s.audio.voice.enabled}
+              onChange={(e) => {
+                s.audio.voice.enabled = e.target.checked;
+                if (!e.target.checked) s.audio.voice.stop();
+                s.refresh();
+              }}
+            />
+          </label>
+          {!voice && <p>No local English voice is available on this device.</p>}
+          {document.fullscreenEnabled && (
+            <button
+              className="text"
+              onClick={() =>
+                void (
+                  full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+                ).catch(() => {})
+              }
+            >
+              {full ? <Minimize size={16} /> : <Maximize size={16} />}
+              {full ? 'Exit fullscreen' : 'Fullscreen'}
             </button>
-          </div>
-        </div>
+          )}
+        </Dialog>
       )}
-
+      {s.paused && !s.settings && (
+        <Dialog label="Paused" close={pause}>
+          <h2>Story paused</h2>
+          <button className="gold" onClick={pause}>
+            <Play size={18} /> Resume
+          </button>
+        </Dialog>
+      )}
+    </>
+  );
+}
+export default function App() {
+  const [s] = useState(() => new ChapterManager());
+  useSyncExternalStore(s.subscribe, s.version);
+  const root = useRef<HTMLElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let live = true,
+      stop: (() => void) | undefined;
+    s.start();
+    Promise.all([
+      import('./engine/cinema'),
+      document.fonts.load('600 72px "Cormorant Garamond"').catch(() => {}),
+    ])
+      .then(([{ install }]) => {
+        if (live) stop = install(s, root.current!, canvas.current!);
+      })
+      .catch((e) => console.warn('Using the illustrated experience.', e));
+    const gesture = (e: Event) => {
+      if (!(e.target as Element)?.closest?.('[aria-label="Mute"]')) s.gesture();
+    };
+    document.addEventListener('pointerdown', gesture);
+    document.addEventListener('keydown', gesture);
+    return () => {
+      live = false;
+      stop?.();
+      s.destroy();
+      document.removeEventListener('pointerdown', gesture);
+      document.removeEventListener('keydown', gesture);
+    };
+  }, [s]);
+  return (
+    <main
+      ref={root}
+      data-world={s.backdrop}
+      data-motion={s.motion ? 'full' : 'reduced'}
+      data-paused={s.stopped}
+      className={s.fallback ? 'illustrated' : ''}
+    >
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="story" key={s.index} inert={s.stopped}>
+        {s.index < 0 ? <Entrance s={s} /> : <Chapters s={s} />}
+      </div>
+      <Controls s={s} />
+      {s.modal !== null && <Note s={s} i={s.modal} />}
     </main>
   );
 }

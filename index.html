@@ -1,41 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Starlight Birthday Orbit</title>
-    <meta
-      name="description"
-      content="A mobile-first deep-space interactive birthday experience crafted for a best friend with Three.js starfields and GSAP storytelling."
-    />
-    <meta property="og:title" content="Starlight Birthday Orbit" />
-    <meta
-      property="og:description"
-      content="A mobile-first deep-space interactive birthday experience crafted for a best friend with Three.js starfields and GSAP storytelling."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#190f13" />
-
-    <!-- Local display fonts pair with a readable body face. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- GSAP loaded via CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-
-    <!-- Three.js loaded via CDN (ES Module bridge) -->
-    <script type="module">
-      import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-      window.__THREE_CDN__ = THREE;
-      window.dispatchEvent(new CustomEvent('three-cdn-ready'));
-    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#050f27" />
+    <meta name="description" content="A birthday journey through the stars, made for Tammana." />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/star.svg" />
+    <link rel="preload" href="/worlds/gate.webp" as="image" media="(min-aspect-ratio:1/1)" />
+    <link rel="preload" href="/worlds/portrait.webp" as="image" media="(max-aspect-ratio:1/1)" />
+    <title>For Tammana · A birthday in the stars</title>
   </head>
-  <body class="bg-[#190f13] text-[#fff2de] antialiased selection:bg-[#f0bd78]/30 selection:text-[#fff2de]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

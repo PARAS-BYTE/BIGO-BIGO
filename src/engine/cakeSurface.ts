@@ -1,5 +1,5 @@
 import type * as ThreeTypes from 'three';
-import type { ThreeModule } from '../lib/cdnLibs';
+type ThreeModule = typeof import('three');
 
 /** Small, repeatable height variation for the porous surface of buttercream. */
 export function createButtercreamBump(THREE: ThreeModule): ThreeTypes.CanvasTexture {
@@ -37,7 +37,7 @@ export function createFrostedTier(
   radius: number,
   height: number,
   color: number,
-  bumpMap: ThreeTypes.Texture
+  bumpMap: ThreeTypes.Texture,
 ): ThreeTypes.Mesh {
   const profile = [
     [0, 0],
@@ -132,7 +132,7 @@ export function createPipedBorder(
   count: number,
   radius: number,
   y: number,
-  color: number
+  color: number,
 ): ThreeTypes.InstancedMesh {
   const profile = [
     new THREE.Vector2(0, 0),

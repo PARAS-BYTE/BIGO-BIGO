@@ -1,165 +1,59 @@
-import type { ChapterContext, ChapterInstance } from '../engine/chapterManager';
-import { createNightSky } from '../engine/nightSky';
-import {
-  createLoopController,
-  createManagedRenderer,
-  disposeThreeScene,
-  type LoopController,
-  type ManagedRenderer,
-} from '../engine/threeUtils';
-import type * as ThreeTypes from 'three';
+import * as T from 'three';
+import { type Director, path, gold, mesh, tau, batch, glow } from '../engine/stage';
+import { motes, petals } from '../engine/sky';
+import { progress } from '../engine/storyLogic';
 
-/**
- * Chapter 0 — GATE
- * A quiet title screen with a subtle starfield and one action.
- */
-export function createChapter0Gate(ctx: ChapterContext): ChapterInstance {
-  let managed: ManagedRenderer | null = null;
-  let scene: ThreeTypes.Scene | null = null;
-  let loop: LoopController | null = null;
-  let skyTextures: ThreeTypes.Texture[] = [];
-  let introTl: ReturnType<typeof ctx.libs.gsap.timeline> | null = null;
-  let startBtn: HTMLButtonElement | null = null;
-  let onBeginClick: (() => void) | null = null;
-
-  const init = () => {
-    const { THREE, gsap } = ctx.libs;
-    const { friendName } = ctx.config;
-
-    // 1. Begin beneath the same warm starfield used in the universe.
-    managed = createManagedRenderer(THREE, ctx.canvasHost);
-    scene = new THREE.Scene();
-
-    const width = ctx.canvasHost.clientWidth || window.innerWidth;
-    const height = ctx.canvasHost.clientHeight || window.innerHeight;
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 120);
-    camera.position.set(0, 0, 14);
-    managed.resize(camera);
-
-    const nightSky = createNightSky(THREE, width / height);
-    skyTextures = nightSky.textures;
-    scene.add(nightSky.group);
-
-    loop = createLoopController(
-      managed.renderer,
-      (_delta, elapsed) => {
-        if (!scene || !managed) return;
-        nightSky.update(prefersReduced ? 0 : elapsed, width, height);
-        managed.renderer.render(scene, camera);
-      },
-      managed.isSoftwareGl
-    );
-    loop.start();
-
-    // 2. An open, typographic invitation over the stars.
-    const wrapper = document.createElement('section');
-    wrapper.className =
-      'gate-stage w-full h-full flex items-center justify-center px-6 pb-20 pt-16 pointer-events-none';
-    wrapper.setAttribute('aria-label', 'A personal invitation');
-
-    const content = document.createElement('div');
-    content.className = 'gate-content pointer-events-auto flex w-full max-w-[720px] flex-col items-center text-center -translate-y-12 sm:-translate-y-6';
-
-    const heading = document.createElement('h1');
-    heading.className = 'gate-heading';
-    heading.textContent = `${friendName}, this one's for you.`;
-
-    startBtn = document.createElement('button');
-    startBtn.type = 'button';
-    startBtn.className = 'glass-button-secondary gate-guide-button cake-photo-guide fixed right-3 sm:right-8 z-20 pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#f4c97a]/55 p-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.78)] backdrop-blur-md cursor-pointer hover:border-[#ffe0aa] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c97a]';
-    startBtn.setAttribute('aria-label', 'Begin the birthday journey');
-    const guidePhoto = document.createElement('img');
-    guidePhoto.src = '/people/tammana.PNG';
-    guidePhoto.alt = '';
-    guidePhoto.className = 'h-12 w-12 shrink-0 rounded-xl border border-[#f0bd78]/70 object-cover';
-    const guideText = document.createElement('span');
-    guideText.className = 'gate-guide-copy text-[#fff2de]';
-    guideText.textContent = prefersReduced
-      ? 'Tap me to begin'
-      : "I'm your mate today. I'll guide you through your birthday story.";
-    startBtn.append(guidePhoto, guideText);
-    let introReady = !!prefersReduced;
-
-    content.append(heading);
-    wrapper.appendChild(content);
-    wrapper.appendChild(startBtn);
-    ctx.overlayHost.appendChild(wrapper);
-
-    if (!prefersReduced) {
-      gsap.fromTo(content, { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 1.05, ease: 'power3.out' });
-      const guideBounds = startBtn.getBoundingClientRect();
-      const centerOffsetX = window.innerWidth / 2 - (guideBounds.left + guideBounds.width / 2);
-      // Keep the mate cleanly in the lower area so it never overlaps the center heading on mobile
-      const liftY = -Math.min(54, window.innerHeight * 0.08);
-      gsap.set(startBtn, { x: centerOffsetX, y: liftY, scale: 1, opacity: 0 });
-      introTl = gsap.timeline();
-      introTl
-        .to(startBtn, { opacity: 1, duration: 0.65, ease: 'power2.out' })
-        .to({}, { duration: 1.55 })
-        .call(() => { guideText.textContent = "I'm moving to my corner now."; })
-        .to(startBtn, { x: 0, y: 0, scale: 1, duration: 1.0, ease: 'power3.inOut' }, '+=0.25')
-        .call(() => {
-          guideText.textContent = 'Tap me to begin';
-          startBtn?.classList.add('gate-guide-ready', 'pulse-halo');
-          introReady = true;
-          ctx.setPhase('ready');
-        });
-      ctx.setPhase('guide');
-    } else {
-      ctx.setPhase('ready');
+/** Twin articulated halves of the birthday astrolabe. */
+export const gate: Director = (s) => {
+  const dust = motes(s, 1250, 12, true),
+    fall = petals(s, 46);
+  const shot = path(
+    [
+      [0, 0.12, 10],
+      [0, 0.27, 8.1],
+      [0, 0, 6],
+    ],
+    [
+      [0, 0, 0],
+      [0, 0, -2],
+    ],
+    [40, 37],
+  );
+  s.lightRig();
+  const brass = gold();
+  const wings = [-1, 1].map((side) => {
+    const w = new T.Group();
+    s.scene.add(w);
+    for (const r of [1.66, 1.73, 1.94]) {
+      mesh(w, new T.TorusGeometry(r, 0.016, 8, 96, Math.PI), brass).rotation.z =
+        side < 0 ? Math.PI / 2 : -Math.PI / 2;
     }
-
-    onBeginClick = () => {
-      if (!startBtn) return;
-      if (!introReady) {
-        guideText.textContent = "One moment — then tap me to begin.";
-        return;
-      }
-      startBtn.disabled = true;
-      ctx.audio.start();
-      ctx.audio.playSfx('click');
-      gsap.to(camera.position, {
-        z: 7.5,
-        duration: prefersReduced ? 0 : 0.5,
-        ease: 'power2.in',
-      });
-      gsap.to(content, {
-        opacity: 0,
-        scale: 1.06,
-        duration: prefersReduced ? 0 : 0.45,
-        ease: 'power2.inOut',
-        onComplete: () => {
-          ctx.nextChapter();
-        },
-      });
-    };
-
-    startBtn.addEventListener('click', onBeginClick);
+    batch(w, new T.OctahedronGeometry(1), brass, 49, (o, i) => {
+      const a = ((i / 48) * tau) / 2;
+      o.position.set(1.83 * side * Math.sin(a), 1.83 * Math.cos(a), 0);
+      o.rotation.z = -side * a;
+      o.scale.set(0.015, i % 4 ? 0.035 : 0.101, 0.025);
+    });
+    return w;
+  });
+  const light = glow(s.scene, 0xffc36a, 4);
+  return (t) => {
+    const active = s.story.index === 0,
+      k = active && s.story.motion ? progress(t, 0, 2.4) : 1;
+    shot(s, k);
+    s.zoom = active ? 1 + (s.portrait ? 0.16 : 0.33) * k : 1;
+    s.light = active ? 0.66 : 1;
+    light.visible = k < 1;
+    light.material.opacity = Math.sin(k * Math.PI) * 0.65;
+    wings.forEach((w, i) => {
+      const dir = i ? 1 : -1;
+      w.visible = k < 1;
+      w.scale.setScalar(1.32);
+      w.rotation.y = dir * k * 1.52;
+      w.position.x = dir * 2.25 * k;
+      w.position.z = k * 5;
+    });
+    dust();
+    fall();
   };
-
-  const destroy = () => {
-    if (startBtn && onBeginClick) {
-      startBtn.removeEventListener('click', onBeginClick);
-    }
-    if (introTl) {
-      introTl.kill();
-      introTl = null;
-    }
-    if (loop) {
-      loop.stop();
-      loop = null;
-    }
-    if (managed && scene) {
-      managed.cleanupResize();
-      disposeThreeScene(scene, managed.renderer, skyTextures);
-    }
-    skyTextures = [];
-    scene = null;
-    managed = null;
-    startBtn = null;
-    onBeginClick = null;
-  };
-
-  return { init, destroy };
-}
+};
