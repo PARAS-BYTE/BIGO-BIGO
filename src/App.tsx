@@ -133,7 +133,7 @@ export default function App() {
     s.start();
     Promise.all([
       import('./engine/cinema'),
-      document.fonts.load('600 72px "Cormorant Garamond"').catch(() => {}),
+      document.fonts.load('72px "The Wildeast"').catch(() => {}),
     ])
       .then(([{ install }]) => {
         if (live) stop = install(s, root.current!, canvas.current!);

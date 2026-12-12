@@ -1,19 +1,23 @@
-@import '@fontsource/cormorant-garamond/latin-500.css';
-@import '@fontsource/cormorant-garamond/latin-500-italic.css';
-@import '@fontsource/cormorant-garamond/latin-600.css';
-@import '@fontsource/dm-sans/latin-400.css';
-@import '@fontsource/dm-sans/latin-500.css';
 @import './ui/sets.css';
+
+@font-face {
+  font-family: 'The Wildeast';
+  src: url('/fonts/The Wildeast.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --ink: #06122c;
   --ivory: #fff3dc;
   --honey: #ffda99;
-  --display: 'Cormorant Garamond', Georgia, serif;
+  --display: 'The Wildeast', Georgia, serif;
   --safe: max(18px, env(safe-area-inset-bottom));
   font:
-    400 16px/1.5 'DM Sans',
-    sans-serif;
+    400 16px/1.5 'The Wildeast',
+    Georgia,
+    serif;
   color: var(--ivory);
   background: var(--ink);
   color-scheme: dark;

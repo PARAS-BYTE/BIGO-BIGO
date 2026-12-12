@@ -22,11 +22,11 @@ export function sampleNameTo3DPoints(
 
   // Auto-fit font size for both short ("Alex") and longer names
   let fontSize = 188;
-  ctx.font = `600 ${fontSize}px "Cormorant Garamond", serif`;
+  ctx.font = `600 ${fontSize}px "The Wildeast", serif`;
   const measured = ctx.measureText(cleanText).width;
   if (measured > width * 0.84) {
     fontSize = Math.max(68, Math.floor((fontSize * (width * 0.84)) / measured));
-    ctx.font = `600 ${fontSize}px "Cormorant Garamond", serif`;
+    ctx.font = `600 ${fontSize}px "The Wildeast", serif`;
   }
 
   ctx.fillText(cleanText, width / 2, height / 2);
