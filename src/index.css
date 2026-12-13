@@ -592,3 +592,55 @@ dialog .portrait {
     animation: none;
   }
 }
+
+/* Simple single-page presentation mode. The original experience remains in
+   the project; this entry view intentionally shows only the message. */
+.love-page {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  background: #fff;
+  color: #161616;
+  text-align: center;
+}
+
+.love-countdown {
+  font-family: var(--script);
+  font-size: clamp(5rem, 18vw, 12rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: count-in 0.45s ease-out both;
+}
+
+.love-message {
+  max-width: min(90vw, 760px);
+  font-family: var(--script);
+  font-size: clamp(2rem, 5vw, 4.25rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.love-line {
+  animation: line-appear 0.8s ease both;
+}
+
+@keyframes count-in {
+  from { opacity: 0.25; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes line-appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .love-countdown,
+  .love-line {
+    animation: none;
+  }
+}

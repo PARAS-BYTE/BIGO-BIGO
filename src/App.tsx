@@ -1,57 +1,44 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ChapterManager } from './engine/chapterManager';
-import { Entrance } from './ui/entrance';
-import { Chapters, Note } from './ui/chapters';
+import { useEffect, useState } from 'react';
+
+const messageLines = [
+  'I love you,',
+  'ya, you.',
+  'I used to love you.',
+  'Ya, I really used to love you,',
+  'but neither of us was able to tell you.',
+];
 
 export default function App() {
-  const [s] = useState(() => new ChapterManager());
-  useSyncExternalStore(s.subscribe, s.version);
-  const root = useRef<HTMLElement>(null),
-    canvas = useRef<HTMLCanvasElement>(null);
+  const [secondsLeft, setSecondsLeft] = useState(30);
+  const [visibleLines, setVisibleLines] = useState(0);
+
   useEffect(() => {
-    let live = true,
-      stop: (() => void) | undefined;
-    s.start();
-    Promise.all([
-      import('./engine/cinema'),
-      document.fonts.load('72px "The Wildeast"').catch(() => {}),
-    ])
-      .then(([{ install }]) => {
-        if (live) stop = install(s, root.current!, canvas.current!);
-      })
-      .catch((e) => console.warn('Using the illustrated experience.', e));
-    // A returning visitor can already be past the invitation on the first tap.
-    const enterScreen = () => {
-      if (s.index >= 0) s.present();
-    };
-    document.addEventListener('pointerdown', s.gesture);
-    document.addEventListener('pointerup', s.gesture);
-    document.addEventListener('keydown', s.gesture);
-    document.addEventListener('click', enterScreen);
-    return () => {
-      live = false;
-      stop?.();
-      s.destroy();
-      document.removeEventListener('pointerdown', s.gesture);
-      document.removeEventListener('pointerup', s.gesture);
-      document.removeEventListener('keydown', s.gesture);
-      document.removeEventListener('click', enterScreen);
-    };
-  }, [s]);
+    if (secondsLeft === 0) return;
+    const timer = window.setTimeout(() => setSecondsLeft((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [secondsLeft]);
+
+  useEffect(() => {
+    if (secondsLeft !== 0 || visibleLines >= messageLines.length) return;
+    const reveal = window.setTimeout(() => setVisibleLines((count) => count + 1), 1800);
+    return () => window.clearTimeout(reveal);
+  }, [secondsLeft, visibleLines]);
+
   return (
-    <main
-      ref={root}
-      data-world={s.backdrop}
-      data-motion={s.motion ? 'full' : 'reduced'}
-      data-paused={s.stopped}
-      data-quality={s.level}
-      className={s.fallback ? 'illustrated' : ''}
-    >
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="story" key={s.index} inert={s.stopped}>
-        {s.index < 0 ? <Entrance s={s} /> : <Chapters s={s} />}
-      </div>
-      {s.modal !== null && <Note s={s} i={s.modal} />}
+    <main className="love-page">
+      {secondsLeft > 0 ? (
+        <p className="love-countdown" role="timer" aria-label={`${secondsLeft} seconds`}>
+          {secondsLeft}
+        </p>
+      ) : (
+        <div className="love-message" aria-live="polite">
+          {messageLines.slice(0, visibleLines).map((line, index) => (
+            <p className="love-line" key={line} style={{ animationDelay: `${index * 80}ms` }}>
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
     </main>
   );
 }
